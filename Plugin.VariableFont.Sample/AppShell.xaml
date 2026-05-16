@@ -7,7 +7,10 @@
     xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
     Title="Plugin.VariableFont.Sample"
     vf:VariableFont.FontFamily="GoogleSansFlex"
-    vf:VariableFont.FontSize="24">
+    vf:VariableFont.FontSize="30"
+    vf:VariableFont.Weight="900"
+    vf:VariableFont.Width="200"
+    vf:VariableFont.Roundness="100">
 
     <ShellContent
         Title="Home"

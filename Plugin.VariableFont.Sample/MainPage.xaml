@@ -47,8 +47,7 @@
             <RadioButton Content="Sample, Hey!"
                          FontFamily="GoogleSansFlex"
                          FontSize="40"
-                         vf:VariableFont.FontFamily="GoogleSansFlex"
-                         vf:VariableFont.Weight="100"
+                         vf:VariableFont.Weight="900"
                          vf:VariableFont.Roundness="100"
                          vf:VariableFont.Width="{x:Static vf:FontWidth.Normal}"/>
             
