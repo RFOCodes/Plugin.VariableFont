@@ -1155,6 +1155,11 @@ public static class VariableFont
    {
       switch (bindable)
       {
+#if IOS || MACCATALYST || ANDROID
+         case Shell sh:
+            CustomShellHandler.Apply(sh);
+            break;
+#endif
          case Label {Handler: ILabelHandler h} view:
             CustomLabelHandler.ApplyToView(h, view);
             break;

@@ -17,5 +17,8 @@ public static class HandlerService
       CustomSearchBarHandler.Settings();
       CustomShellHandler.Settings(builder);
       #endif
+      #if ANDROID
+      CustomShellHandler.Settings();
+      #endif
    }
 }
