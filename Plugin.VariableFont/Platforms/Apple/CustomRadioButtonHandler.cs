@@ -15,7 +15,11 @@ public static partial class CustomRadioButtonHandler
             if (view is not RadioButton radioButton)
                return;
 
-            if (!Helpers.FontFamilyValidator.Validate(radioButton.FontFamily))
+            if (!VariableFont.HasAnyProperty(radioButton))
+               return;
+
+            var fontFamily = Helpers.FontHelper.FontFamily(radioButton);
+            if (!Helpers.FontFamilyValidator.Validate(fontFamily))
                return;
 
             Apply(handler, radioButton);
@@ -24,7 +28,7 @@ public static partial class CustomRadioButtonHandler
 
    public static void Apply(IRadioButtonHandler handler, RadioButton radioButton)
    {
-      var fontFamily = radioButton.FontFamily;
+      var fontFamily = Helpers.FontHelper.FontFamily(radioButton);
       if (string.IsNullOrEmpty(fontFamily)) return;
 
       var label = Helpers.FindDescendant.Find<UIKit.UILabel>(handler.PlatformView);

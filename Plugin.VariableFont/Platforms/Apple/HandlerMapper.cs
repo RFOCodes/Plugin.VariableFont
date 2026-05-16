@@ -10,6 +10,7 @@ namespace Plugin.VariableFont;
 
 internal static class HandlerMapper
 {
+   
    internal static Action<THandler, TControl> Register<TVirtualView, THandler, TControl>(
       IPropertyMapper<TVirtualView, THandler> mapper,
       string mappingKey,
@@ -21,11 +22,16 @@ internal static class HandlerMapper
    {
       void Apply(THandler handler, TControl control)
       {
-         if (!Helpers.FontFamilyValidator.Validate(control.FontFamily))
+         if (!VariableFont.HasAnyProperty(control))
             return;
 
-         var fontName = getFont(handler)?.Name ?? "-apple-system";
-         setFont(handler, CustomUIFontBuilder<TControl>.Build(control, fontName));
+         var fontFamily = Helpers.FontHelper.FontFamily(control);
+         if (!Helpers.FontFamilyValidator.Validate(fontFamily))
+            return;
+
+         //var fontName = getFont(handler)?.Name ?? "-apple-system";
+         //setFont(handler, CustomUIFontBuilder<TControl>.Build(control, fontName));
+         setFont(handler, CustomUIFontBuilder<TControl>.Build(control, string.Empty));
       }
 
       mapper.AppendToMapping(mappingKey, (handler, view) =>
