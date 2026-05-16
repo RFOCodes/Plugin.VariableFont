@@ -10,6 +10,19 @@ namespace Plugin.VariableFont;
 public static class VariableFont
 {
 
+   private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BindableObject, object> _marked = new();
+
+   public static bool HasAnyProperty(BindableObject obj) => _marked.TryGetValue(obj, out _);
+
+   public static bool HasAnySpanProperty(Label label)
+   {
+      var spans = label.FormattedText?.Spans;
+      if (spans is null) return false;
+      foreach (var span in spans)
+         if (_marked.TryGetValue(span, out _)) return true;
+      return false;
+   }
+
    public static readonly BindableProperty WeightProperty =
       BindableProperty.CreateAttached(
          "Weight",
@@ -1153,6 +1166,7 @@ public static class VariableFont
 
    private static void OnPropertyChanged(BindableObject bindable, object oldValue, object newValue)
    {
+      _marked.GetOrCreateValue(bindable);
       switch (bindable)
       {
 #if IOS || MACCATALYST || ANDROID
@@ -1160,6 +1174,11 @@ public static class VariableFont
             CustomShellHandler.Apply(sh);
             break;
 #endif
+         case Span span
+            when span.Parent is FormattedString fs && fs.Parent is Label { Handler: ILabelHandler spanLh } spanLabel:
+            _marked.GetOrCreateValue(spanLabel);
+            CustomLabelHandler.ApplyToView(spanLh, spanLabel);
+            break;
          case Label {Handler: ILabelHandler h} view:
             CustomLabelHandler.ApplyToView(h, view);
             break;

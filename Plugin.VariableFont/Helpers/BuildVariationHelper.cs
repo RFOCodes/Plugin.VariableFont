@@ -70,10 +70,14 @@ public static class BuildVariationHelper<T> where T: BindableObject
       _axisResolvers = BuildAxisResolvers();
    }
 
-   public static NSMutableDictionary BuildVariationSettings(T source)
+   public static NSMutableDictionary BuildVariationSettings(T source, string? fallbackFontFamily = null)
    {
       var returnValue = new NSMutableDictionary();
 
+      //var fontFamily = FontHelper.FontFamily(source) ?? "-apple-system";
+      var fontFamily = FontHelper.FontFamily(source) ?? fallbackFontFamily;
+
+      /*
       var fontFamily = source switch
       {
          Label label => label.FontFamily,
@@ -93,7 +97,11 @@ public static class BuildVariationHelper<T> where T: BindableObject
 
       if (string.IsNullOrEmpty(fontFamily))
          return returnValue;
-
+      */
+      
+      if (string.IsNullOrEmpty(fontFamily))
+         return returnValue;
+      
       var ctFont = CTFont.GetCTFont(fontFamily, 16);
 
       if (ctFont is null)
@@ -117,7 +125,7 @@ public static class BuildVariationHelper<T> where T: BindableObject
 
          if (!supportedAxes.TryGetValue(tag, out var axis))
          {
-            Debug.WriteLine($"[VariableFont WARNING] '{fontFamily}' does not support 'VariableFont.{propertyName}'. Property will be ignored.");
+            Debug.WriteLine($"[VariableFont] WARNING: '{fontFamily}' does not support 'VariableFont.{propertyName}'. Property will be ignored.");
             continue;
          }
          

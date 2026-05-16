@@ -9,12 +9,15 @@ public static class CustomUIFontBuilder<T> where T : BindableObject
 {
    public static UIFont Build(T view, string fontName)
    {
+      System.Diagnostics.Debug.WriteLine($"[VariableFont DEBUG] Entrou no Build - Tipo: {view.GetType()}");
+      System.Diagnostics.Debug.WriteLine($"[VariableFont DEBUG] Fonte Inicial: '{fontName}'");
+      
       var options = BuildVariationHelper<T>.BuildVariationSettings(view);
       System.Diagnostics.Debug.WriteLine(
          $"[VariableFont DEBUG] {view.GetType()} - '{options.Count}' properties applied.");
       System.Diagnostics.Debug.WriteLine($"[VariableFont DEBUG] {string.Join(", ", options)}");
 
-      var size = view switch
+      var size = (double?)VariableFont.GetFontSize(view) ?? view switch
       {
          Label label => label.FontSize,
          Span span => span.FontSize,
@@ -27,16 +30,20 @@ public static class CustomUIFontBuilder<T> where T : BindableObject
          DatePicker dp => dp.FontSize,
          TimePicker tp => tp.FontSize,
          Picker picker => picker.FontSize,
-         Shell shell => VariableFont.GetFontSize(shell),
-         _ => 14f
+         Shell shell => VariableFont.GetFontSize(shell) ?? 14.0,
+         _ => 14.0
       };
 
       System.Diagnostics.Debug.WriteLine($"[VariableFont DEBUG] '{size}': size.");
 
+      fontName = FontHelper.FontFamily(view) ?? "-apple-system";
+      
+      /*
       if (string.IsNullOrEmpty(fontName))
          fontName = "-apple-system";
-
-      System.Diagnostics.Debug.WriteLine($"[VariableFont DEBUG] '{fontName}': fontName.");
+      */
+      
+      System.Diagnostics.Debug.WriteLine($"[VariableFont DEBUG] Fonte Utilizada: '{fontName}'");
 
       var uiFont = CTFont.GetUIFont(fontName, (nfloat)size);
       if (uiFont is null)

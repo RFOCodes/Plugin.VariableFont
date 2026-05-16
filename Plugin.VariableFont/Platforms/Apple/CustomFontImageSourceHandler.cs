@@ -27,20 +27,16 @@ public static partial class CustomFontImageSourceHandler
       Microsoft.Maui.Handlers.ImageButtonHandler.Mapper.AppendToMapping("VariableFontImageSettings", (handler, view) =>
       {
          if (view.Source is not FontImageSource source) return;
-         
-         if (!Helpers.FontFamilyValidator.Validate(source.FontFamily))
-            return;
-
+         if (!VariableFont.HasAnyProperty(source)) return;
+         if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
          ApplyImageButton(handler, (ImageButton)view);
       });
-      
+
       Microsoft.Maui.Handlers.ImageHandler.Mapper.AppendToMapping("VariableFontImageSettings", (handler, view) =>
       {
          if (view.Source is not FontImageSource source) return;
-         
-         if (!Helpers.FontFamilyValidator.Validate(source.FontFamily))
-            return;
-         
+         if (!VariableFont.HasAnyProperty(source)) return;
+         if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
          ApplyImage(handler, (Image)view);
       });
 
@@ -48,15 +44,10 @@ public static partial class CustomFontImageSourceHandler
          nameof(Microsoft.Maui.Controls.Button.ImageSource),
          (handler, view) =>
          {
-            if (view is not Microsoft.Maui.Controls.Button button)
-               return;
-
-            if (button.ImageSource is not FontImageSource source)
-               return;
-            
-            if (!Helpers.FontFamilyValidator.Validate(source.FontFamily))
-               return;
-            
+            if (view is not Microsoft.Maui.Controls.Button button) return;
+            if (button.ImageSource is not FontImageSource source) return;
+            if (!VariableFont.HasAnyProperty(source)) return;
+            if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
             ApplyButton(handler, button);
          });
    }
