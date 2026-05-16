@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Plugin.VariableFont.Sample/Plugin.VariableFont.Sample.csproj">
+    <BuildDependency Project="Plugin.VariableFont/Plugin.VariableFont.csproj" />
+  </Project>
+  <Project Path="Plugin.VariableFont/Plugin.VariableFont.csproj" />
+</Solution>

@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
+             x:Class="Plugin.VariableFont.Sample.MainPage"
+             BackgroundColor="White">
+
+    <ScrollView>
+
+        <VerticalStackLayout VerticalOptions="Start">
+            <Label Text="Sample, Hey!"
+                   FontFamily="GoogleSansFlex"
+                   FontSize="40"
+                   vf:VariableFont.Weight="100"
+                   vf:VariableFont.Roundness="100"/>
+            
+            <Label FontFamily="GoogleSansFlex">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="Sample, "
+                              FontFamily="GoogleSansFlex"
+                              vf:VariableFont.Weight="100"/>
+                        <Span Text="Hey"
+                              FontFamily="GoogleSansFlex"
+                              vf:VariableFont.Weight="600"
+                              vf:VariableFont.Roundness="100"/>
+                        <Span Text="!"
+                              FontFamily="GoogleSansFlex"
+                              vf:VariableFont.Weight="100"
+                              vf:VariableFont.Roundness="100"/>
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+            
+            <Editor Text="Sample, Hey!"
+                    FontFamily="GoogleSansFlex"
+                    vf:VariableFont.Weight="900"
+                    vf:VariableFont.Roundness="100"/>
+            
+            <Entry Text="Sample, Hey!"
+                   FontFamily="GoogleSansFlex"
+                   vf:VariableFont.Weight="700"
+                   vf:VariableFont.Roundness="100"
+                   vf:VariableFont.Width="200"/>
+            
+            <RadioButton Content="Sample, Hey!"
+                         FontFamily="GoogleSansFlex"
+                         FontSize="40"
+                         vf:VariableFont.FontFamily="GoogleSansFlex"
+                         vf:VariableFont.Weight="100"
+                         vf:VariableFont.Roundness="100"
+                         vf:VariableFont.Width="{x:Static vf:FontWidth.Normal}"/>
+            
+            <SearchBar Text="Sample, Hey!"
+                       FontFamily="GoogleSansFlex"
+                       TextColor="White"
+                       vf:VariableFont.Weight="900"/>
+            
+        </VerticalStackLayout>
+
+    </ScrollView>
+
+</ContentPage>

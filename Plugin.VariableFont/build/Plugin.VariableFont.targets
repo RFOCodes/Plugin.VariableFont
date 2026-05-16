@@ -1,0 +1,13 @@
+<Project>
+
+  <UsingTask
+          TaskName="Plugin.VariableFont.BuildTasks.ValidateVariableFontsTask"
+          AssemblyFile="$(MSBuildThisFileDirectory)Plugin.VariableFont.BuildTasks.dll" />
+
+  <Target Name="ValidateVariableFonts" BeforeTargets="BeforeBuild">
+    <ValidateVariableFontsTask
+            MauiFonts="@(MauiFont)"
+            XamlFiles="@(MauiXaml)" />
+  </Target>
+
+</Project>

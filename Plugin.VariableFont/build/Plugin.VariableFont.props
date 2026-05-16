@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup>
+    <VariableFontTasksAssembly>$(MSBuildThisFileDirectory)Plugin.VariableFont.BuildTasks.dll</VariableFontTasksAssembly>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,89 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+   <PropertyGroup>
+      <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+
+      <UseMaui>true</UseMaui>
+      <ImplicitUsings>enable</ImplicitUsings>
+      <Nullable>enable</Nullable>
+      <OutputType>Library</OutputType>
+      <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+
+      <AssemblyName>Plugin.VariableFont</AssemblyName>
+      <RootNamespace>Plugin.VariableFont</RootNamespace>
+      
+      <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">16.0</SupportedOSPlatformVersion>
+      <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">16.0</SupportedOSPlatformVersion>
+      <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
+
+      <PackageId>Plugin.VariableFont</PackageId>
+      <Version>1.0.0</Version>
+      <Authors>Rafael Oliveira</Authors>
+      <Description>MAUI control + handlers para controlar peso (weight) via API consistente.</Description>
+      <PackageLicenseExpression>MIT</PackageLicenseExpression>
+      <PackageTags>maui;font;variable-font;handler;android;ios</PackageTags>
+      <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+   </PropertyGroup>
+
+   <ItemGroup>
+      <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)"/>
+   </ItemGroup>
+   
+   <ItemGroup>
+     <Folder Include="Platforms\iOS\" />
+     <Folder Include="Platforms\MacCatalyst\" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <MauiXaml Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <MauiCss Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <Compile Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <EmbeddedResource Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <TransformFile Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <AndroidLibrary Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <AndroidNativeLibrary Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <JavaSourceJar Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <AndroidJavaSource Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <AndroidAarLibrary Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <ImageAsset Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <InterfaceDefinition Remove="build\**" />
+   </ItemGroup>
+   
+   <ItemGroup>
+     <None Remove="build\**" />
+   </ItemGroup>
+   
+</Project>

@@ -1,0 +1,42 @@
+#if IOS || MACCATALYST
+using System;
+using Microsoft.Maui;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Controls.Internals;
+using Microsoft.Maui.Handlers;
+using UIKit;
+
+namespace Plugin.VariableFont;
+
+internal static class HandlerMapper
+{
+   internal static Action<THandler, TControl> Register<TVirtualView, THandler, TControl>(
+      IPropertyMapper<TVirtualView, THandler> mapper,
+      string mappingKey,
+      Func<THandler, UIFont?> getFont,
+      Action<THandler, UIFont> setFont)
+      where TVirtualView : class, IElement
+      where THandler : class, IElementHandler
+      where TControl : Element, TVirtualView, IFontElement
+   {
+      void Apply(THandler handler, TControl control)
+      {
+         if (!Helpers.FontFamilyValidator.Validate(control.FontFamily))
+            return;
+
+         var fontName = getFont(handler)?.Name ?? "-apple-system";
+         setFont(handler, CustomUIFontBuilder<TControl>.Build(control, fontName));
+      }
+
+      mapper.AppendToMapping(mappingKey, (handler, view) =>
+      {
+         if (view is not TControl control)
+            return;
+
+         Apply(handler, control);
+      });
+
+      return Apply;
+   }
+}
+#endif
