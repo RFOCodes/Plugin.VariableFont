@@ -71,7 +71,7 @@ Apply variations to individual `Span` elements inside a `FormattedString`:
 </Label>
 ```
 
-Customize the Shell navigation bar title:
+Customize the Shell navigation bar title (iOS, macCatalyst and Android only):
 
 ```xml
 <Shell vf:VariableFont.FontFamily="GoogleSansFlex"
@@ -80,6 +80,8 @@ Customize the Shell navigation bar title:
     ...
 </Shell>
 ```
+
+> **Note:** `Shell` is not supported on Windows. See [Platform Support](#platform-support) for details.
 
 ---
 
@@ -99,14 +101,14 @@ Customize the Shell navigation bar title:
 | `Picker` | ✅ | ✅ | ✅ | ✅ |
 | `DatePicker` | ✅ | ⚠️ | ✅ | ✅ |
 | `TimePicker` | ✅ | ⚠️ | ✅ | ✅ |
-| `Shell` (nav bar title) | ✅ | ✅ | ✅ | ✅ |
+| `Shell` (nav bar title) | ✅ | ✅ | ✅ | ❌ |
 | `FontImageSource` | ✅ | ✅ | ✅ | ⚠️ |
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 
 > **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently.
 
-> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `FontImageSource` is **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook); a one-time warning is emitted.
+> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `Shell` is **not supported** on Windows — the WinUI 3 `NavigationView` renders its chrome through a control template that explicitly sets its own font properties, with no public API to override them reliably; a one-time warning is emitted. `FontImageSource` is **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook); a one-time warning is emitted.
 
 ---
 
