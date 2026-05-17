@@ -1172,7 +1172,7 @@ public static class VariableFont
       _marked.GetOrCreateValue(bindable);
       switch (bindable)
       {
-#if IOS || MACCATALYST || ANDROID
+#if IOS || MACCATALYST || ANDROID || WINDOWS
          case Shell sh:
             CustomShellHandler.Apply(sh);
             break;

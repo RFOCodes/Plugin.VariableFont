@@ -25,7 +25,7 @@
                               FontSize="30"
                               vf:VariableFont.FontFamily="Fraunces"
                               vf:VariableFont.Weight="100"/>
-                        <Span Text="World"
+                        <Span Text="Hey"
                               vf:VariableFont.FontSize="30"
                               vf:VariableFont.Weight="900"
                               vf:VariableFont.Roundness="100"
