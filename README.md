@@ -1,6 +1,6 @@
 # Plugin.VariableFont
 
-A .NET MAUI plugin that brings **variable font** support to your app. Set any OpenType variation axis — weight, width, roundness, optical size, and dozens more — directly from XAML or C# on any supported control, on both iOS and Android.
+A .NET MAUI plugin that brings **variable font** support to your app. Set any OpenType variation axis — weight, width, roundness, optical size, and dozens more — directly from XAML or C# on any supported control, on iOS, Android and Windows.
 
 ---
 
@@ -87,24 +87,26 @@ Customize the Shell navigation bar title:
 
 ### Controls
 
-| Control | iOS | macCatalyst | Android (API 26+) |
-|---|:---:|:---:|:---:|
-| `Label` | ✅ | ✅ | ✅ |
-| `Span` (inside `Label`) | ✅ | ✅ | ✅ |
-| `Entry` | ✅ | ✅ | ✅ |
-| `Editor` | ✅ | ✅ | ✅ |
-| `Button` | ✅ | ✅ | ✅ |
-| `RadioButton` | ✅ | ✅ | ✅ |
-| `SearchBar` | ✅ | ✅ | ✅ |
-| `Picker` | ✅ | ✅ | ✅ |
-| `DatePicker` | ✅ | ⚠️ | ✅ |
-| `TimePicker` | ✅ | ⚠️ | ✅ |
-| `Shell` (nav bar title) | ✅ | ✅ | ✅ |
-| `FontImageSource` | ✅ | ✅ | ✅ |
+| Control | iOS | macCatalyst | Android (API 26+) | Windows |
+|---|:---:|:---:|:---:|:---:|
+| `Label` | ✅ | ✅ | ✅ | ✅ |
+| `Span` (inside `Label`) | ✅ | ✅ | ✅ | ✅ |
+| `Entry` | ✅ | ✅ | ✅ | ✅ |
+| `Editor` | ✅ | ✅ | ✅ | ✅ |
+| `Button` | ✅ | ✅ | ✅ | ✅ |
+| `RadioButton` | ✅ | ✅ | ✅ | ✅ |
+| `SearchBar` | ✅ | ✅ | ✅ | ✅ |
+| `Picker` | ✅ | ✅ | ✅ | ✅ |
+| `DatePicker` | ✅ | ⚠️ | ✅ | ✅ |
+| `TimePicker` | ✅ | ⚠️ | ✅ | ✅ |
+| `Shell` (nav bar title) | ✅ | ✅ | ✅ | ✅ |
+| `FontImageSource` | ✅ | ✅ | ✅ | ⚠️ |
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 
 > **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently.
+
+> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `FontImageSource` is **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook); a one-time warning is emitted.
 
 ---
 
@@ -198,6 +200,7 @@ Variable font icons work on `ImageButton`, `Image`, and `Button` (as icon):
 - iOS 14.0+
 - macCatalyst 14.0+
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering
+- Windows 10 build 19041+ (Windows App SDK / WinUI 3) — Weight, Width, Italic, Slant only
 
 ---
 
