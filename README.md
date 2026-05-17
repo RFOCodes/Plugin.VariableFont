@@ -156,7 +156,7 @@ The plugin exposes all registered OpenType variation axes as attached properties
 | `ThinStroke` | `YTRA` | 116 | -1000 – 2000 | 1 |
 | `CounterWidth` | `XOPQ` | 400 | -1000 – 2000 | 1 |
 | `ShadowLength` | `SHDL` | 50 | 0 – 100 | 0.1 |
-| `EdgeHighlight` | `EDHL` | 12 | 0 – 1000 | 1 |
+| `EdgeHighlight` ⚠️ | `EDHL` | 12 | 0 – 1000 | 1 |
 | `ExtrusionDepth` ⚠️ | `EXTD` | 100 | 0 – 1000 | 1 |
 | `HorizontalElementAlignment` | `HELA` | 0 | -100 – 100 | 1 |
 | `VerticalElementAlignment` | `VELA` | 0 | -100 – 100 | 1 |
@@ -171,6 +171,7 @@ The plugin exposes all registered OpenType variation axes as attached properties
 | `VerticalPositionOfPaint1` | `vps1` | 0 | -100 – 100 | 1 |
 | `VerticalPositionOfPaint2` | `vps2` | 0 | -100 – 100 | 1 |
 
+> **⚠️ `EdgeHighlight`:** Does not function as expected on iOS and macCatalyst due to platform rendering limitations.
 > **⚠️ `ExtrusionDepth`:** Does not function as expected on iOS and macCatalyst due to platform rendering limitations.
 
 Not all axes are available in all fonts. The plugin passes only the axes that the font actually supports — unsupported axes are silently ignored at the platform level.
