@@ -15,7 +15,11 @@ public static partial class CustomRadioButtonHandler
             if (view is not RadioButton radioButton)
                return;
 
-            if (!Helpers.FontFamilyValidator.Validate(radioButton.FontFamily))
+            if (!VariableFont.HasAnyProperty(radioButton))
+               return;
+
+            var fontFamily = Helpers.FontHelper.FontFamily(radioButton);
+            if (!Helpers.FontFamilyValidator.Validate(fontFamily))
                return;
 
             Apply(handler, radioButton);
@@ -24,22 +28,19 @@ public static partial class CustomRadioButtonHandler
 
    public static void Apply(IRadioButtonHandler handler, RadioButton radioButton)
    {
-      var label = Helpers.FindDescendant.Find<UIKit.UILabel>(handler.PlatformView);
+      var fontFamily = Helpers.FontHelper.FontFamily(radioButton);
+      if (string.IsNullOrEmpty(fontFamily)) return;
 
+      var label = Helpers.FindDescendant.Find<UIKit.UILabel>(handler.PlatformView);
       if (label is not null)
       {
-         var fontName = label.Font?.Name ?? "-apple-system";
-         label.Font = CustomUIFontBuilder<RadioButton>.Build(radioButton, fontName);
+         label.Font = CustomUIFontBuilder<RadioButton>.Build(radioButton, fontFamily);
          return;
       }
 
       var button = Helpers.FindDescendant.Find<UIKit.UIButton>(handler.PlatformView);
-
       if (button?.TitleLabel is not null)
-      {
-         var fontName = button.TitleLabel.Font?.Name ?? "-apple-system";
-         button.TitleLabel.Font = CustomUIFontBuilder<RadioButton>.Build(radioButton, fontName);
-      }
+         button.TitleLabel.Font = CustomUIFontBuilder<RadioButton>.Build(radioButton, fontFamily);
    }
 }
 #endif

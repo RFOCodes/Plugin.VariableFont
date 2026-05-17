@@ -6,6 +6,7 @@ public static class MauiAppBuilderExtensions
    {
       public MauiAppBuilder UseVariableFont()
       {
+         VariableFont.Enable();
          Handlers.HandlerService.Execute(builder);
          return builder;
       }

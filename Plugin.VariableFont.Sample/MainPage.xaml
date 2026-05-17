@@ -1,64 +1,109 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
              x:Class="Plugin.VariableFont.Sample.MainPage"
-             BackgroundColor="White">
+             BackgroundColor="Black">
 
     <ScrollView>
-
-        <VerticalStackLayout VerticalOptions="Start">
-            <Label Text="Sample, Hey!"
-                   FontFamily="GoogleSansFlex"
-                   FontSize="40"
-                   vf:VariableFont.Weight="100"
-                   vf:VariableFont.Roundness="100"/>
+        <VerticalStackLayout VerticalOptions="Start"
+                             Padding="10"
+                             Spacing="10">
+            <Label Text="Label"
+                   x:Name="lbl1"
+                   FontSize="100"
+                   FontFamily="Bitcount"
+                   vf:VariableFont.Weight="500"
+                   vf:VariableFont.ElementShape="4"
+                   vf:VariableFont.ElementExpansion="0"/>
             
-            <Label FontFamily="GoogleSansFlex">
+            <Label FontSize="40"
+                   FontFamily="GoogleSansFlex">
                 <Label.FormattedText>
                     <FormattedString>
-                        <Span Text="Sample, "
-                              FontFamily="GoogleSansFlex"
+                        <Span Text="Hey, "
+                              FontSize="30"
+                              vf:VariableFont.FontFamily="Fraunces"
                               vf:VariableFont.Weight="100"/>
-                        <Span Text="Hey"
-                              FontFamily="GoogleSansFlex"
-                              vf:VariableFont.Weight="600"
-                              vf:VariableFont.Roundness="100"/>
+                        <Span Text="World"
+                              vf:VariableFont.FontSize="30"
+                              vf:VariableFont.Weight="900"
+                              vf:VariableFont.Roundness="100"
+                              vf:VariableFont.Width="200"/>
                         <Span Text="!"
-                              FontFamily="GoogleSansFlex"
-                              vf:VariableFont.Weight="100"
-                              vf:VariableFont.Roundness="100"/>
+                              FontSize="60"
+                              FontFamily="Workbench"
+                              vf:VariableFont.Scanlines="0"
+                              vf:VariableFont.Bleed="50"/>
                     </FormattedString>
                 </Label.FormattedText>
             </Label>
+
+            <Editor Text="Editor"
+                    x:Name="edt1"
+                    vf:VariableFont.Weight="1"
+                    vf:VariableFont.FontSize="80"
+                    vf:VariableFont.FontFamily="GoogleSansFlex"/>
             
-            <Editor Text="Sample, Hey!"
-                    FontFamily="GoogleSansFlex"
-                    vf:VariableFont.Weight="900"
-                    vf:VariableFont.Roundness="100"/>
+            <ImageButton HorizontalOptions="Start"
+                         Clicked="ImageButton_OnClicked">
+                <ImageButton.Source>
+                    <FontImageSource x:Name="fis1"
+                                     FontFamily="MaterialSymbols"
+                                     Size="80"
+                                     Glyph="&#xeadb;"
+                                     Color="White"
+                                     vf:VariableFont.Weight="800"
+                                     vf:VariableFont.Width="150"
+                                     vf:VariableFont.Fill="False" />
+                </ImageButton.Source>
+            </ImageButton>
             
-            <Entry Text="Sample, Hey!"
-                   FontFamily="GoogleSansFlex"
-                   vf:VariableFont.Weight="700"
+            <Entry Text="Entry"
+                   vf:VariableFont.FontFamily="GoogleSansFlex"
+                   vf:VariableFont.FontSize="40"
+                   vf:VariableFont.Weight="800"
                    vf:VariableFont.Roundness="100"
                    vf:VariableFont.Width="200"/>
             
-            <RadioButton Content="Sample, Hey!"
-                         FontFamily="GoogleSansFlex"
+            <RadioButton Content="RadioButton Hey"
                          FontSize="40"
-                         vf:VariableFont.FontFamily="GoogleSansFlex"
-                         vf:VariableFont.Weight="100"
+                         FontFamily="GoogleSansFlex"
                          vf:VariableFont.Roundness="100"
-                         vf:VariableFont.Width="{x:Static vf:FontWidth.Normal}"/>
+                         vf:VariableFont.Weight="1000"
+                         vf:VariableFont.Width="100"/>
+
+            <DatePicker FontSize="50"
+                        vf:VariableFont.FontFamily="GoogleSansFlex"
+                        vf:VariableFont.FontSize="30"
+                        vf:VariableFont.Weight="800"
+                        vf:VariableFont.Roundness="100"
+                        vf:VariableFont.Width="200"/>
+
+            <TimePicker FontFamily="GoogleSansFlex"
+                        FontSize="30"
+                        vf:VariableFont.Weight="400"
+                        vf:VariableFont.Roundness="0"
+                        vf:VariableFont.Width="100"/>
+
+            <Picker Title="Select an Item!"
+                    vf:VariableFont.FontFamily="GoogleSansFlex"
+                    vf:VariableFont.FontSize="30"
+                    vf:VariableFont.Weight="400"
+                    vf:VariableFont.Roundness="100"
+                    vf:VariableFont.Width="200">
+                <Picker.Items>
+                    <x:String>Item 1</x:String>
+                    <x:String>Item 2</x:String>
+                    <x:String>Item 3</x:String>
+                    <x:String>Item 4</x:String>
+                </Picker.Items>
+            </Picker>
             
-            <SearchBar Text="Sample, Hey!"
-                       FontFamily="GoogleSansFlex"
-                       TextColor="White"
-                       vf:VariableFont.Weight="900"/>
-            
+            <HorizontalStackLayout Spacing="20">
+                <Button Text="Animation 1" Clicked="Button_OnClicked"/>
+                <Button Text="Animation 2" Clicked="Button2_OnClicked"/>
+            </HorizontalStackLayout>
         </VerticalStackLayout>
-
     </ScrollView>
-
 </ContentPage>

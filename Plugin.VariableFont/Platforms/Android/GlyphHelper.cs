@@ -1,36 +1,11 @@
 #if ANDROID
+using Plugin.VariableFont.Helpers;
+
 namespace Plugin.VariableFont;
 
+[System.Runtime.Versioning.SupportedOSPlatform("android26.0")]
 public static class GlyphHelper
 {
-   private static Android.Graphics.Typeface? GetTypeface(string fontFamily)
-   {
-      var fontManager = IPlatformApplication.Current?.Services.GetService<IFontManager>();
-
-      return fontManager?.GetTypeface(Microsoft.Maui.Font.OfSize(fontFamily, 0));
-   }
-   
-   private static string GetFontAssetName(string fontFamily)
-   {
-      var registrar = IPlatformApplication.Current?.Services
-         .GetService<IFontRegistrar>();
-
-      return registrar?.GetFont(fontFamily) ?? fontFamily;
-   }
-   
-   private static string BuildVariationSettings(FontImageSource source)
-   {
-      var weight = VariableFont.GetWeight(source);
-      var width = VariableFont.GetWidth(source);
-      var fill = VariableFont.GetFill(source);
-      var size = VariableFont.GetOpticalSize(source);
-      var grade = VariableFont.GetGrade(source);
-
-      size ??= (int)source.Size;
-      
-      return FontVariationSettingsBuilder.CreateFontVariationSettings(weight, width, fill, size, grade);
-   }
-   
    public static Android.Graphics.Bitmap RenderVariableGlyph(
       string glyph,
       string fontFamily,
@@ -38,30 +13,30 @@ public static class GlyphHelper
       float density,
       FontImageSource source)
    {
-      var paint = new Android.Graphics.Paint(Android.Graphics.PaintFlags.AntiAlias);
-      paint.TextSize = (float)(source.Size * density);
-      paint.Color = color;
-/*
-      size = size switch
-      {
-         < 20 => 20,
-         > 48 => 48,
-         _ => size
-      };
-*/    
-      var assetManager = Android.App.Application.Context.Assets!;
-      
-      var typeface = new Android.Graphics.Typeface.Builder(assetManager, GetFontAssetName(fontFamily))
-         .SetFontVariationSettings(BuildVariationSettings(source))
-         .Build();
+      // Priority: vf:VariableFont.FontSize → source.Size → 14 (default)
+      double pointSize = VariableFont.GetFontSize(source) is double vfSize && vfSize > 0
+         ? vfSize
+         : source.Size > 0 ? source.Size : 14;
 
+      var paint = new Android.Graphics.Paint(Android.Graphics.PaintFlags.AntiAlias);
+      paint.TextSize = (float)(pointSize * density);
+      paint.Color = color;
+
+      // Priority: vf:VariableFont.FontFamily → native FontFamily parameter
+      var effectiveFontFamily = Helpers.FontHelper.FontFamily(source) ?? fontFamily;
+
+      var assetManager = Android.App.Application.Context.Assets!;
+      var assetName = FontAssetResolver.GetAssetName(effectiveFontFamily) ?? effectiveFontFamily;
+      var variation = BuildVariationStringHelper<FontImageSource>.Build(source, effectiveFontFamily);
+
+      var typeface = TypefaceCache.Get(assetManager, assetName, variation);
       paint.SetTypeface(typeface);
 
       var bounds = new Android.Graphics.Rect();
       paint.GetTextBounds(glyph, 0, glyph.Length, bounds);
 
-      int width  = bounds.Width()  > 0 ? bounds.Width()  : (int)(source.Size * density);
-      int height = bounds.Height() > 0 ? bounds.Height() : (int)(source.Size * density);
+      int width  = bounds.Width()  > 0 ? bounds.Width()  : (int)(pointSize * density);
+      int height = bounds.Height() > 0 ? bounds.Height() : (int)(pointSize * density);
 
       var bitmap = Android.Graphics.Bitmap.CreateBitmap(
          width, height, Android.Graphics.Bitmap.Config.Argb8888!);

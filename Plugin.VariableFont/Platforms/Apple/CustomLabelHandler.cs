@@ -22,26 +22,36 @@ public static partial class CustomLabelHandler
       {
          if (view is not Label label)
             return;
-         
-         MainThread.BeginInvokeOnMainThread(() =>
+
+         if (!VariableFont.HasAnyProperty(label) && !VariableFont.HasAnySpanProperty(label))
+            return;
+
+         // For FormattedText, validation is done per-span inside ApplyToSpan
+         if (label.FormattedText is not null)
          {
-            var ctFont = CTFont.GetCTFont(label.FontFamily, 16);
-            if (ctFont == null)
-            {
-               System.Diagnostics.Debug.WriteLine($"[VariableFont WARNING] '{label.FontFamily}' could not be loaded.");
-               return;
-            }
-         
-            var axes = ctFont.GetVariationAxes();
-         
-            if (axes?.Length == 0)
-            {
-               System.Diagnostics.Debug.WriteLine($"[VariableFont WARNING] '{label.FontFamily}' is not a variable font. VariableFont properties will be ignored.");
-               return;
-            }
-         
             ApplyToView(handler, label);
-         });
+            return;
+         }
+
+         var labelFontFamily = FontHelper.FontFamily(label);
+         var ctFont = CTFont.GetCTFont(labelFontFamily, 16);
+         if (ctFont == null)
+         {
+            System.Diagnostics.Debug.WriteLine($"[VariableFont] WARNING: '{labelFontFamily}' could not be loaded.");
+            return;
+         }
+
+         var axes = ctFont.GetVariationAxes();
+
+         if (axes?.Length == 0)
+         {
+            System.Diagnostics.Debug.WriteLine(
+               $"[VariableFont] WARNING: '{labelFontFamily}' is not a variable font. VariableFont properties will be ignored.");
+            return;
+         }
+
+         ApplyToView(handler, label);
+
       });
    }
 
@@ -53,32 +63,9 @@ public static partial class CustomLabelHandler
          ApplyToSpan(handler, label);
    }
 
-   private static UIFont BuildVariableFont(ILabelHandler handler, Label label)
-   {
-      var options = BuildVariationHelper<Label>.BuildVariationSettings(label);
-      
-      var size = (nfloat)label.FontSize;
-
-      var fontName = handler.PlatformView.Font?.Name ?? "-apple-system";
-      
-      //var variationKey = new NSString("NSCTFontVariationAttribute");
-
-      var fontAttributes = NSDictionary.FromObjectsAndKeys(
-         new NSObject[] { new NSString(fontName), options },
-         new NSObject[] { new NSString("NSFontNameAttribute"), BuildVariationHelper<Label>.VariationKey }
-      );
-      
-      var descriptor = new UIFontDescriptor(fontAttributes);
-      var resultFont = UIFont.FromDescriptor(descriptor, size);
-      
-      return resultFont;
-   }
-   
    private static void ApplyToLabel(ILabelHandler handler, Label label)
    {
-      var view = handler.PlatformView;
-      var uiFont = BuildVariableFont(handler, label);
-      view.Font = uiFont;
+      handler.PlatformView.Font = CustomUIFontBuilder<Label>.Build(label, string.Empty);
    }
    
    private static void ApplyToSpan(ILabelHandler handler, Label label)
@@ -102,17 +89,22 @@ public static partial class CustomLabelHandler
 
          if (length == 0) continue;
 
-         var options = BuildVariationHelper<Span>.BuildVariationSettings(span);
+         var effectiveFontFamily = FontHelper.FontFamily(span) ?? FontHelper.FontFamily(label);
+
+         var options = BuildVariationHelper<Span>.BuildVariationSettings(span, effectiveFontFamily);
          if (options.Count == 0) continue;
 
-         nfloat size = span.FontSize > 0
-            ? (nfloat)span.FontSize
-            : handler.PlatformView.Font?.PointSize ?? (nfloat)label.FontSize;
+         nfloat size = VariableFont.GetFontSize(span) is double vfSize && vfSize > 0
+            ? (nfloat)vfSize
+            : span.FontSize > 0
+               ? (nfloat)span.FontSize
+               : (nfloat)label.FontSize;
 
-         var fontName = handler.PlatformView.Font?.Name ?? "-apple-system";
+         var resolvedFont = CTFont.GetUIFont(effectiveFontFamily ?? handler.PlatformView.Font?.Name ?? "-apple-system", size);
+         var postScriptName = resolvedFont?.Name ?? handler.PlatformView.Font?.Name ?? "-apple-system";
 
          var uiDescriptor = UIFontDescriptor
-            .FromName(fontName, size)
+            .FromName(postScriptName, size)
             .CreateWithAttributes(new NSDictionary(BuildVariationHelper<Label>.VariationKey, options));
 
          var font = UIFont.FromDescriptor(uiDescriptor, size);

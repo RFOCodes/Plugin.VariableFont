@@ -28,9 +28,18 @@ public static class CTFont
 
          if (familyNormalized.Contains(normalized) || normalized.Contains(familyNormalized))
          {
-            var postScriptName = UIKit.UIFont.FontNamesForFamilyName(family)
-                                    .FirstOrDefault(n => n.EndsWith("-Regular", StringComparison.OrdinalIgnoreCase))
-                                 ?? UIKit.UIFont.FontNamesForFamilyName(family).FirstOrDefault();
+            var faces = UIKit.UIFont.FontNamesForFamilyName(family);
+
+            // Extract style suffix from alias (e.g. "FrauncesItalic" - "fraunces" = "italic")
+            var styleSuffix = normalized.Replace(familyNormalized, "").Trim();
+
+            string? postScriptName = null;
+            if (!string.IsNullOrEmpty(styleSuffix))
+               postScriptName = faces.FirstOrDefault(n =>
+                  Regex.Replace(n, @"[-\s]", "").Contains(styleSuffix, StringComparison.OrdinalIgnoreCase));
+
+            postScriptName ??= faces.FirstOrDefault(n => n.EndsWith("-Regular", StringComparison.OrdinalIgnoreCase))
+                            ?? faces.FirstOrDefault();
 
             if (postScriptName != null)
             {

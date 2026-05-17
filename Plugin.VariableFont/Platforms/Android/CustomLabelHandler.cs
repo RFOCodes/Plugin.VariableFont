@@ -1,7 +1,6 @@
 #if ANDROID
-using Android.OS;
 using Android.Text;
-using Android.Text.Style;
+using Android.Widget;
 using Microsoft.Maui.Handlers;
 using Plugin.VariableFont.Helpers;
 
@@ -14,102 +13,89 @@ public static partial class CustomLabelHandler
    {
       Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("VariableFontSettings", (handler, view) =>
       {
-         if (Build.VERSION.SdkInt < BuildVersionCodes.O || view is not Label label)
-            return; 
-
+         if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
+         if (view is not Label label) return;
+         if (!VariableFont.HasAnyProperty(label) && !VariableFont.HasAnySpanProperty(label)) return;
          ApplyToView(handler, label);
       });
    }
 
    public static void ApplyToView(ILabelHandler handler, Label label)
    {
-      if (label.FormattedText is null)
-         ApplyToLabel(handler, label);
-      else
+      if (label.FormattedText is not null)
          ApplyToSpan(handler, label);
+      else
+         ApplyToLabel(handler, label);
    }
-   
-   private static string BuildVariationSettings(Label source)
-   {
-      var weight = VariableFont.GetWeight(source);
-      var width = VariableFont.GetWidth(source);
-      var fill = VariableFont.GetFill(source);
-      var size = VariableFont.GetOpticalSize(source);
-      var grade = VariableFont.GetGrade(source);
 
-      size ??= (int)source.FontSize;
-      
-      return FontVariationSettingsBuilder.CreateFontVariationSettings(weight, width, fill, size, grade);
-   }
-   
-   private static string BuildVariationSettings(Span source)
-   {
-      var weight = VariableFont.GetWeight(source);
-      var width = VariableFont.GetWidth(source);
-      var fill = VariableFont.GetFill(source);
-      var size = VariableFont.GetOpticalSize(source);
-      var grade = VariableFont.GetGrade(source);
-
-      size ??= (int)source.FontSize;
-      
-      return FontVariationSettingsBuilder.CreateFontVariationSettings(weight, width, fill, size, grade);
-   }
-   
    private static void ApplyToLabel(ILabelHandler handler, Label label)
    {
-      var options = BuildVariationSettings(label);
-      if (!string.IsNullOrEmpty(options))
-         handler.PlatformView.SetFontVariationSettings(options);
+      var tv = handler.PlatformView;
+      if (tv?.Context is null) return;
+
+      var typeface = AndroidFontBuilder<Label>.Build(label, tv.Context);
+      if (typeface is null) return;
+
+      tv.Typeface = typeface;
+
+      if (VariableFont.GetFontSize(label) is double size && size > 0)
+         tv.SetTextSize(Android.Util.ComplexUnitType.Sp, (float)size);
    }
-   
+
    private static void ApplyToSpan(ILabelHandler handler, Label label)
    {
-      var existing = handler.PlatformView.TextFormatted;
-      var spannable = existing is SpannableString ss
-         ? ss
-         : new SpannableString(existing ?? new Java.Lang.String(""));
+      var tv = handler.PlatformView;
+      if (tv?.Context is null) return;
 
-      var spanList = label.FormattedText.Spans;
+      var spanList = label.FormattedText?.Spans;
+      if (spanList is null) return;
+
+      var formatted = tv.TextFormatted;
+      if (formatted is null) return;
+
+      var spannable = new SpannableStringBuilder(formatted);
+
       int offset = 0;
-
       foreach (var span in spanList)
       {
-         var spanText = span.Text ?? "";
-         int start = offset;
-         int end = offset + spanText.Length;
-         offset = end;
+         var text = span.Text ?? "";
+         int length = text.Length;
 
-         var options = BuildVariationSettings(span);
-
-         if (!string.IsNullOrEmpty(options) && start < end)
+         if (length > 0 && VariableFont.HasAnyProperty(span))
          {
-            var typefaceSpan = new FontVariationSpan(options);
-            spannable.SetSpan(typefaceSpan, start, end, SpanTypes.ExclusiveExclusive);
+            var effectiveFontFamily = FontHelper.FontFamily(span) ?? FontHelper.FontFamily(label);
+            if (!string.IsNullOrEmpty(effectiveFontFamily))
+            {
+               var assetName = FontAssetResolver.GetAssetName(effectiveFontFamily);
+               if (assetName is not null && tv.Context.Assets is not null)
+               {
+                  var variation = BuildVariationStringHelper<Span>.Build(span, effectiveFontFamily);
+                  var typeface = TypefaceCache.Get(tv.Context.Assets, assetName, variation);
+
+                  // TypefaceSpan(Typeface) requires API 28+
+                  if (typeface is not null && Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.P)
+                     spannable.SetSpan(
+                        new Android.Text.Style.TypefaceSpan(typeface),
+                        offset, offset + length,
+                        SpanTypes.ExclusiveExclusive);
+               }
+            }
+
+            var vfSize = VariableFont.GetFontSize(span);
+            double spanSize = vfSize is double d && d > 0 ? d
+               : span.FontSize > 0 ? span.FontSize
+               : 0;
+            if (spanSize > 0)
+               spannable.SetSpan(
+                  new Android.Text.Style.AbsoluteSizeSpan((int)spanSize, true),
+                  offset, offset + length,
+                  SpanTypes.ExclusiveExclusive);
          }
+
+         offset += length;
       }
 
-      handler.PlatformView.TextFormatted = spannable;
-   }
-}
-
-// Wrapper para aplicar FontVariationSettings por trecho de texto
-[System.Runtime.Versioning.SupportedOSPlatform("android26.0")]
-class FontVariationSpan : MetricAffectingSpan
-{
-   readonly string _settings;
-
-   public FontVariationSpan(string settings) => _settings = settings;
-
-   public override void UpdateDrawState(TextPaint? tp)
-      => Apply(tp);
-
-   public override void UpdateMeasureState(TextPaint tp)
-      => Apply(tp);
-
-   void Apply(TextPaint? paint)
-   {
-      if (paint is null) return;
-      paint.SetFontVariationSettings(_settings);
+      tv.TextFormatted = spannable;
    }
 }
 #endif
