@@ -1,84 +1,96 @@
 #if ANDROID
 using Android.OS;
-using Android.Views;
 using Android.Widget;
-using Microsoft.Maui.Handlers;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.LifecycleEvents;
+using Plugin.VariableFont.Helpers;
 
 namespace Plugin.VariableFont;
 
 [System.Runtime.Versioning.SupportedOSPlatform("android26.0")]
 public static partial class CustomShellHandler
 {
-   public static void Settings()
+   public static void Settings(MauiAppBuilder builder)
    {
-      ShellHandler.Mapper.AppendToMapping("VariableFontSettings", (handler, view) =>
+      builder.ConfigureLifecycleEvents(lifecycle =>
       {
-         if (Build.VERSION.SdkInt < BuildVersionCodes.O) return;
-         if (view is Shell shell)
-            Apply(shell, handler);
+         lifecycle.AddAndroid(android =>
+         {
+            android.OnResume(_ =>
+            {
+               Microsoft.Maui.ApplicationModel.MainThread.BeginInvokeOnMainThread(() =>
+               {
+#pragma warning disable CS0618
+                  if (Application.Current?.MainPage is Shell shell)
+#pragma warning restore CS0618
+                     Apply(shell);
+               });
+            });
+         });
       });
    }
 
    public static void Apply(Shell shell)
    {
       if (Build.VERSION.SdkInt < BuildVersionCodes.O) return;
-      if (shell.Handler is IShellHandler handler)
-         Apply(shell, handler);
+      if (!VariableFont.HasAnyProperty(shell)) return;
+      ApplyAsync(shell);
    }
 
-   private static void Apply(Shell shell, IShellHandler handler)
+   private static async void ApplyAsync(Shell shell)
    {
-      if (handler.PlatformView is not ViewGroup rootView) return;
-      rootView.Post(() => ApplyToToolbar(shell, rootView));
+      await Task.Delay(150);
+      ApplyToToolbar(shell);
    }
 
-   private static void ApplyToToolbar(Shell shell, ViewGroup rootView)
+   private static void ApplyToToolbar(Shell shell)
    {
-      var fontFamily = VariableFont.GetFontFamily(shell);
+      if (!VariableFont.HasAnyProperty(shell)) return;
+
+      var fontFamily = FontHelper.FontFamily(shell);
       if (string.IsNullOrEmpty(fontFamily)) return;
 
-      var toolbar = FindView<AndroidX.AppCompat.Widget.Toolbar>(rootView);
-      if (toolbar is null) return;
-
-      var assetName = GetFontAssetName(fontFamily);
+      var assetName = FontAssetResolver.GetAssetName(fontFamily);
       if (assetName is null) return;
 
       var assetManager = Android.App.Application.Context.Assets;
       if (assetManager is null) return;
 
-      var weight     = VariableFont.GetWeight(shell);
-      var width      = VariableFont.GetWidth(shell);
-      var fill       = VariableFont.GetFill(shell);
-      var opticalSize = VariableFont.GetOpticalSize(shell);
-      var grade      = VariableFont.GetGrade(shell);
+      var variation = BuildVariationStringHelper<Shell>.Build(shell, fontFamily);
+      var typeface = TypefaceCache.Get(assetManager, assetName, variation);
+      if (typeface is null) return;
 
-      var variation = FontVariationSettingsBuilder.CreateFontVariationSettings(weight, width, fill, opticalSize, grade);
-      if (string.IsNullOrEmpty(variation)) return;
+      // The toolbar lives in the Activity window, not in the Shell's own platform view.
+      var decorView = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.DecorView
+         as Android.Views.ViewGroup;
+      if (decorView is null) return;
 
-      var typeface = new Android.Graphics.Typeface.Builder(assetManager, assetName)
-         .SetFontVariationSettings(variation)
-         .Build();
+      var toolbar = FindView<AndroidX.AppCompat.Widget.Toolbar>(decorView);
+      if (toolbar is null) return;
 
-      for (int i = 0; i < toolbar.ChildCount; i++)
+      var fontSize = VariableFont.GetFontSize(shell);
+
+      // The toolbar title is an internal AppCompatTextView child created lazily on first layout.
+      // Post a second time so it exists before we iterate.
+      toolbar.Post(() =>
       {
-         if (toolbar.GetChildAt(i) is TextView tv)
+         for (int i = 0; i < toolbar.ChildCount; i++)
+         {
+            if (toolbar.GetChildAt(i) is not TextView tv) continue;
             tv.Typeface = typeface;
-      }
+            if (fontSize is double size && size > 0)
+               tv.SetTextSize(Android.Util.ComplexUnitType.Sp, (float)size);
+         }
+      });
    }
 
-   private static string? GetFontAssetName(string fontFamily)
-   {
-      var registrar = IPlatformApplication.Current?.Services.GetService<IFontRegistrar>();
-      return registrar?.GetFont(fontFamily);
-   }
-
-   private static T? FindView<T>(ViewGroup parent) where T : View
+   private static T? FindView<T>(Android.Views.ViewGroup parent) where T : Android.Views.View
    {
       for (int i = 0; i < parent.ChildCount; i++)
       {
          var child = parent.GetChildAt(i);
          if (child is T target) return target;
-         if (child is ViewGroup group)
+         if (child is Android.Views.ViewGroup group)
          {
             var found = FindView<T>(group);
             if (found is not null) return found;

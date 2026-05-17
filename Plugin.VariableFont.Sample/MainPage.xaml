@@ -7,7 +7,8 @@
 
     <ScrollView>
         <VerticalStackLayout VerticalOptions="Start"
-                             Padding="10">
+                             Padding="10"
+                             Spacing="10">
             <Label Text="Label"
                    x:Name="lbl1"
                    FontSize="100"
@@ -52,10 +53,51 @@
                                      Size="80"
                                      Glyph="&#xeadb;"
                                      Color="Black"
-                                     vf:VariableFont.Weight="100"
+                                     vf:VariableFont.Weight="800"
+                                     vf:VariableFont.Width="150"
                                      vf:VariableFont.Fill="False" />
                 </ImageButton.Source>
             </ImageButton>
+            
+            <Entry Text="Entry"
+                   vf:VariableFont.FontFamily="GoogleSansFlex"
+                   vf:VariableFont.FontSize="40"
+                   vf:VariableFont.Weight="800"
+                   vf:VariableFont.Roundness="100"
+                   vf:VariableFont.Width="200"/>
+            
+            <RadioButton Content="RadioButton Hey"
+                         FontSize="40"
+                         FontFamily="GoogleSansFlex"
+                         vf:VariableFont.Roundness="100"
+                         vf:VariableFont.Weight="1000"
+                         vf:VariableFont.Width="200"/>
+            
+            <DatePicker vf:VariableFont.FontFamily="GoogleSansFlex"
+                        vf:VariableFont.FontSize="30"
+                        vf:VariableFont.Weight="800"
+                        vf:VariableFont.Roundness="100"
+                        vf:VariableFont.Width="200"/>
+            
+            <TimePicker vf:VariableFont.FontFamily="GoogleSansFlex"
+                        vf:VariableFont.FontSize="30"
+                        vf:VariableFont.Weight="800"
+                        vf:VariableFont.Roundness="100"
+                        vf:VariableFont.Width="200"/>
+            
+            <Picker Title="Select an Item!"
+                    vf:VariableFont.FontFamily="GoogleSansFlex"
+                    vf:VariableFont.FontSize="30"
+                    vf:VariableFont.Weight="800"
+                    vf:VariableFont.Roundness="100"
+                    vf:VariableFont.Width="200">
+                <Picker.Items>
+                    <x:String>Item 1</x:String>
+                    <x:String>Item 2</x:String>
+                    <x:String>Item 3</x:String>
+                    <x:String>Item 4</x:String>
+                </Picker.Items>
+            </Picker>
             
             <HorizontalStackLayout Spacing="20">
                 <Button Text="Animation 1" Clicked="Button_OnClicked"/>

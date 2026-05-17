@@ -6,7 +6,8 @@ public static class HandlerService
    {
       CustomLabelHandler.Settings();
       CustomFontImageSourceHandler.Settings();
-      #if IOS || MACCATALYST
+
+#if IOS || MACCATALYST
       CustomEditorHandler.Settings();
       CustomEntryHandler.Settings();
       CustomRadioButtonHandler.Settings();
@@ -16,9 +17,18 @@ public static class HandlerService
       CustomPickerHandler.Settings();
       CustomSearchBarHandler.Settings();
       CustomShellHandler.Settings(builder);
-      #endif
-      #if ANDROID
-      CustomShellHandler.Settings();
-      #endif
+#endif
+
+#if ANDROID
+      CustomEditorHandler.Settings();
+      CustomEntryHandler.Settings();
+      CustomRadioButtonHandler.Settings();
+      CustomButtonHandler.Settings();
+      CustomDatePickerHandler.Settings();
+      CustomTimePickerHandler.Settings();
+      CustomPickerHandler.Settings();
+      CustomSearchBarHandler.Settings();
+      CustomShellHandler.Settings(builder);
+#endif
    }
 }

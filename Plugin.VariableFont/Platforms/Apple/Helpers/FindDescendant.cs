@@ -1,3 +1,4 @@
+#if IOS || MACCATALYST
 namespace Plugin.VariableFont.Helpers;
 
 public static class FindDescendant
@@ -17,3 +18,4 @@ public static class FindDescendant
       return null;
    }
 }
+#endif
