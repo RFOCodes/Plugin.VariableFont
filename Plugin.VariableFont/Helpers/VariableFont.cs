@@ -687,14 +687,20 @@ public static class VariableFont
 
    /// <summary>
    /// Controls thickness of edge highlight details.
+   /// <br/><b>Warning: This property does not function as expected on iOS/MacCatalyst</b>
    /// <br/>Default: 12 Min: 0 Max: 1000 Step: 1
    /// </summary>
+   [UnsupportedOSPlatform("ios","Warning: This property does not function as expected on iOS")]
+   [UnsupportedOSPlatform("maccatalyst", "Warning: This property does not function as expected on MacCatalyst")]
    public static int? GetEdgeHighlight(BindableObject view) => (int?)view.GetValue(EdgeHighlightProperty);
 
    /// <summary>
    /// Controls thickness of edge highlight details.
+   /// <br/><b>Warning: This property does not function as expected on iOS/MacCatalyst</b>
    /// <br/>Default: 12 Min: 0 Max: 1000 Step: 1
    /// </summary>
+   [UnsupportedOSPlatform("ios","Warning: This property does not function as expected on iOS")]
+   [UnsupportedOSPlatform("maccatalyst", "Warning: This property does not function as expected on MacCatalyst")]
    public static void SetEdgeHighlight(BindableObject view, int? value) => view.SetValue(EdgeHighlightProperty, value);
 
    /// <summary>
