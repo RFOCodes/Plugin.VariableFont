@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
              x:Class="Plugin.VariableFont.Sample.MainPage"
-             BackgroundColor="White">
+             BackgroundColor="Black">
 
     <ScrollView>
         <VerticalStackLayout VerticalOptions="Start"
@@ -52,7 +52,7 @@
                                      FontFamily="MaterialSymbols"
                                      Size="80"
                                      Glyph="&#xeadb;"
-                                     Color="Black"
+                                     Color="White"
                                      vf:VariableFont.Weight="800"
                                      vf:VariableFont.Width="150"
                                      vf:VariableFont.Fill="False" />
@@ -71,24 +71,25 @@
                          FontFamily="GoogleSansFlex"
                          vf:VariableFont.Roundness="100"
                          vf:VariableFont.Weight="1000"
-                         vf:VariableFont.Width="200"/>
-            
-            <DatePicker vf:VariableFont.FontFamily="GoogleSansFlex"
+                         vf:VariableFont.Width="100"/>
+
+            <DatePicker FontSize="50"
+                        vf:VariableFont.FontFamily="GoogleSansFlex"
                         vf:VariableFont.FontSize="30"
                         vf:VariableFont.Weight="800"
                         vf:VariableFont.Roundness="100"
                         vf:VariableFont.Width="200"/>
-            
-            <TimePicker vf:VariableFont.FontFamily="GoogleSansFlex"
-                        vf:VariableFont.FontSize="30"
-                        vf:VariableFont.Weight="800"
-                        vf:VariableFont.Roundness="100"
-                        vf:VariableFont.Width="200"/>
-            
+
+            <TimePicker FontFamily="GoogleSansFlex"
+                        FontSize="30"
+                        vf:VariableFont.Weight="400"
+                        vf:VariableFont.Roundness="0"
+                        vf:VariableFont.Width="100"/>
+
             <Picker Title="Select an Item!"
                     vf:VariableFont.FontFamily="GoogleSansFlex"
                     vf:VariableFont.FontSize="30"
-                    vf:VariableFont.Weight="800"
+                    vf:VariableFont.Weight="400"
                     vf:VariableFont.Roundness="100"
                     vf:VariableFont.Width="200">
                 <Picker.Items>

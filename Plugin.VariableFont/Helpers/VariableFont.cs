@@ -11,6 +11,8 @@ public static class VariableFont
 {
 
    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BindableObject, object> _marked = new();
+   private static bool _initialized = false;
+   internal static void Enable() => _initialized = true;
 
    public static bool HasAnyProperty(BindableObject obj) => _marked.TryGetValue(obj, out _);
 
@@ -1166,6 +1168,7 @@ public static class VariableFont
 
    private static void OnPropertyChanged(BindableObject bindable, object oldValue, object newValue)
    {
+      if (!_initialized) return;
       _marked.GetOrCreateValue(bindable);
       switch (bindable)
       {

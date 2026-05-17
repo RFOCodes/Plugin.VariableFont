@@ -29,8 +29,6 @@ internal static class HandlerMapper
          if (!Helpers.FontFamilyValidator.Validate(fontFamily))
             return;
 
-         //var fontName = getFont(handler)?.Name ?? "-apple-system";
-         //setFont(handler, CustomUIFontBuilder<TControl>.Build(control, fontName));
          setFont(handler, CustomUIFontBuilder<TControl>.Build(control, string.Empty));
       }
 
@@ -43,6 +41,33 @@ internal static class HandlerMapper
       });
 
       return Apply;
+   }
+
+   // macCatalyst: UIDatePicker/UITimePicker have no public .Font API.
+   // Subview traversal breaks the internal fixed-width column layout and causes overlap.
+   // Not supported — emit a one-time warning and skip.
+   internal static Action<THandler, TControl> RegisterSubviewFont<TVirtualView, THandler, TControl>(
+      IPropertyMapper<TVirtualView, THandler> mapper,
+      string mappingKey)
+      where TVirtualView : class, IElement
+      where THandler : class, IElementHandler
+      where TControl : Element, TVirtualView, IFontElement
+   {
+      bool warned = false;
+
+      mapper.AppendToMapping(mappingKey, (handler, view) =>
+      {
+         if (view is not TControl control) return;
+         if (!VariableFont.HasAnyProperty(control)) return;
+         if (!warned)
+         {
+            warned = true;
+            System.Diagnostics.Debug.WriteLine(
+               $"[VariableFont] WARNING: Variable Fonts on {typeof(TControl).Name} are not supported on MacCatalyst.");
+         }
+      });
+
+      return (_, _) => { };
    }
 }
 #endif
