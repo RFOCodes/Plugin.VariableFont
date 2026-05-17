@@ -1,16 +1,25 @@
 #if WINDOWS
 using Microsoft.Maui.Handlers;
+using Microsoft.UI.Xaml;
 
 namespace Plugin.VariableFont;
 
 public static partial class CustomTimePickerHandler
 {
-   private static readonly Action<ITimePickerHandler, TimePicker> _apply =
-      HandlerMapper.Register<ITimePicker, ITimePickerHandler, TimePicker>(
-         Microsoft.Maui.Handlers.TimePickerHandler.Mapper,
-         "Font");
+   public static void Settings()
+   {
+      Microsoft.Maui.Handlers.TimePickerHandler.Mapper.AppendToMapping("Font", (handler, view) =>
+      {
+         if (view is not TimePicker tp) return;
+         Apply(handler, tp);
+      });
+   }
 
-   public static void Settings() { }
-   public static void Apply(ITimePickerHandler handler, TimePicker view) => _apply(handler, view);
+   public static void Apply(ITimePickerHandler handler, TimePicker view)
+   {
+      if (!VariableFont.HasAnyProperty(view)) return;
+      if (handler.PlatformView is FrameworkElement fe)
+         WindowsFontApplier<TimePicker>.Apply(view, fe, handler.MauiContext);
+   }
 }
 #endif

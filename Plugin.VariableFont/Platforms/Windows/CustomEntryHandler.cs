@@ -1,16 +1,25 @@
 #if WINDOWS
 using Microsoft.Maui.Handlers;
+using Microsoft.UI.Xaml;
 
 namespace Plugin.VariableFont;
 
 public static partial class CustomEntryHandler
 {
-   private static readonly Action<IEntryHandler, Entry> _apply =
-      HandlerMapper.Register<IEntry, IEntryHandler, Entry>(
-         Microsoft.Maui.Handlers.EntryHandler.Mapper,
-         "Font");
+   public static void Settings()
+   {
+      Microsoft.Maui.Handlers.EntryHandler.Mapper.AppendToMapping("Font", (handler, view) =>
+      {
+         if (view is not Entry entry) return;
+         Apply(handler, entry);
+      });
+   }
 
-   public static void Settings() { }
-   public static void Apply(IEntryHandler handler, Entry view) => _apply(handler, view);
+   public static void Apply(IEntryHandler handler, Entry view)
+   {
+      if (!VariableFont.HasAnyProperty(view)) return;
+      if (handler.PlatformView is FrameworkElement fe)
+         WindowsFontApplier<Entry>.Apply(view, fe, handler.MauiContext);
+   }
 }
 #endif

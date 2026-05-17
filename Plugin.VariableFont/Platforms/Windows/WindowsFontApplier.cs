@@ -27,10 +27,10 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       WUTFontStretch? Stretch,
       WUTFontStyle? Style);
 
-   public static void Apply(T source, FrameworkElement platformView)
+   public static void Apply(T source, FrameworkElement platformView, IMauiContext? context = null)
    {
       WindowsAxisWarner.WarnUnsupported(source);
-      var r = Resolve(source);
+      var r = Resolve(source, context);
 
       switch (platformView)
       {
@@ -52,10 +52,10 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       }
    }
 
-   public static void ApplyToTextElement(T source, TextElement element)
+   public static void ApplyToTextElement(T source, TextElement element, IMauiContext? context = null)
    {
       WindowsAxisWarner.WarnUnsupported(source);
-      var r = Resolve(source);
+      var r = Resolve(source, context);
 
       if (r.Family is not null) element.FontFamily = r.Family;
       if (r.Size is { } sz) element.FontSize = sz;
@@ -64,12 +64,12 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       if (r.Style is { } sy) element.FontStyle = sy;
    }
 
-   private static Resolved Resolve(T source)
+   private static Resolved Resolve(T source, IMauiContext? context)
    {
       WFontFamily? family = null;
       var vfFamily = VariableFont.GetFontFamily(source);
       if (!string.IsNullOrEmpty(vfFamily))
-         family = ResolveFontFamily(vfFamily);
+         family = ResolveFontFamily(vfFamily, context);
 
       double? size = VariableFont.GetFontSize(source) is double d && d > 0 ? d : null;
 
@@ -86,21 +86,18 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       return new Resolved(family, size, weight, stretch, style);
    }
 
-   private static WFontFamily? ResolveFontFamily(string family)
+   private static WFontFamily? ResolveFontFamily(string family, IMauiContext? context)
    {
-      var fontManager = IPlatformApplication.Current?.Services?.GetService<IFontManager>();
-      if (fontManager is null)
-      {
-         System.Diagnostics.Debug.WriteLine($"[VariableFont] ERROR: IFontManager not found in DI container.");
-         return null;
-      }
+      var fontManager = context?.Services?.GetService<IFontManager>()
+         ?? IPlatformApplication.Current?.Services?.GetService<IFontManager>();
+
+      if (fontManager is null) return null;
       try
       {
          return fontManager.GetFontFamily(Microsoft.Maui.Font.OfSize(family, 14));
       }
-      catch (Exception ex)
+      catch
       {
-         System.Diagnostics.Debug.WriteLine($"[VariableFont] ERROR: Could not resolve font family '{family}': {ex.Message}");
          return null;
       }
    }

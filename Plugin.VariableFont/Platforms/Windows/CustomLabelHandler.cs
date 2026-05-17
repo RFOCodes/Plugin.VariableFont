@@ -1,4 +1,5 @@
 #if WINDOWS
+using Microsoft.Maui;
 using Microsoft.Maui.Handlers;
 using Microsoft.UI.Xaml.Controls;
 using Run = Microsoft.UI.Xaml.Documents.Run;
@@ -20,14 +21,15 @@ public static partial class CustomLabelHandler
    public static void ApplyToView(ILabelHandler handler, Label label)
    {
       if (handler.PlatformView is not TextBlock tb) return;
+      var ctx = handler.MauiContext;
 
       if (label.FormattedText is not null)
-         ApplyToSpan(label, tb);
+         ApplyToSpan(label, tb, ctx);
       else if (VariableFont.HasAnyProperty(label))
-         WindowsFontApplier<Label>.Apply(label, tb);
+         WindowsFontApplier<Label>.Apply(label, tb, ctx);
    }
 
-   private static void ApplyToSpan(Label label, TextBlock tb)
+   private static void ApplyToSpan(Label label, TextBlock tb, IMauiContext? context)
    {
       var spans = label.FormattedText?.Spans;
       if (spans is null) return;
@@ -43,7 +45,7 @@ public static partial class CustomLabelHandler
 
          var span = spans[spanIndex++];
          if (VariableFont.HasAnyProperty(span))
-            WindowsFontApplier<Span>.ApplyToTextElement(span, run);
+            WindowsFontApplier<Span>.ApplyToTextElement(span, run, context);
       }
    }
 }
