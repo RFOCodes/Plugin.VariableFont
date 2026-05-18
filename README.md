@@ -1,6 +1,6 @@
 # Plugin.VariableFont
 
-A .NET MAUI plugin that brings **variable font** support to your app. Set any OpenType variation axis — weight, width, roundness, optical size, and dozens more — directly from XAML or C# on any supported control, on iOS, Android and Windows.
+A .NET MAUI plugin that brings **variable font** support to your app. Set any OpenType variation axis — weight, width, roundness, optical size, and dozens more — directly from XAML or C# on any supported control, on iOS, macOS, Android and Windows.
 
 ---
 
@@ -199,9 +199,9 @@ Variable font icons work on `ImageButton`, `Image`, and `Button` (as icon):
 
 ## Requirements
 
-- .NET MAUI
-- iOS 14.0+
-- macCatalyst 14.0+
+- .NET 8.0, 9.0 or 10.0 MAUI
+- iOS 16.0+
+- macCatalyst 16.0+
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering
 - Windows 10 build 19041+ (Windows App SDK / WinUI 3) — Weight, Width, Italic, Slant only
 
@@ -209,4 +209,5 @@ Variable font icons work on `ImageButton`, `Image`, and `Button` (as icon):
 
 ## License
 
-MIT
+Free to use in personal and commercial projects. Source code is not provided.
+See the [LICENSE](Plugin.VariableFont/LICENSE) file for full terms.
