@@ -16,6 +16,7 @@
       <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">16.0</SupportedOSPlatformVersion>
       <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
 
+
       <PackageId>Plugin.VariableFont</PackageId>
       <Version>1.0.0</Version>
       <Authors>Rafael Oliveira</Authors>
@@ -40,6 +41,7 @@
    <ItemGroup>
       <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" Condition="$(TargetFramework.StartsWith('net10.0'))"/>
       <PackageReference Include="Microsoft.Maui.Controls" Version="9.*" Condition="$(TargetFramework.StartsWith('net9.0'))"/>
+      <PackageReference Include="Microsoft.Maui.Controls" Version="8.*" Condition="$(TargetFramework.StartsWith('net8.0'))"/>
    </ItemGroup>
    
    <ItemGroup>
