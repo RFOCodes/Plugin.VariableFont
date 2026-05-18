@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
    <PropertyGroup>
-      <TargetFrameworks Condition="'$(BuildNet8)' != 'true'">net9.0-android;net9.0-ios;net9.0-maccatalyst;net9.0-windows10.0.19041.0;net10.0-android;net10.0-ios;net10.0-maccatalyst;net10.0-windows10.0.19041.0</TargetFrameworks>
-      <TargetFrameworks Condition="'$(BuildNet8)' == 'true'">net8.0-android;net8.0-ios;net8.0-maccatalyst;net8.0-windows10.0.19041.0</TargetFrameworks>
+      <TargetFrameworks Condition="'$(BuildNet8)' != 'true'">net9.0-android;net9.0-ios;net9.0-maccatalyst;net10.0-android;net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+      <TargetFrameworks Condition="'$(BuildNet8)' != 'true' and $([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0;net10.0-windows10.0.19041.0</TargetFrameworks>
+      <TargetFrameworks Condition="'$(BuildNet8)' == 'true'">net8.0-android;net8.0-ios;net8.0-maccatalyst</TargetFrameworks>
+      <TargetFrameworks Condition="'$(BuildNet8)' == 'true' and $([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net8.0-windows10.0.19041.0</TargetFrameworks>
 
       <UseMaui>true</UseMaui>
       <ImplicitUsings>enable</ImplicitUsings>
@@ -19,7 +21,7 @@
 
 
       <PackageId>Plugin.VariableFont</PackageId>
-      <Version>1.0.1</Version>
+      <Version>1.0.2</Version>
       <Authors>Rafael Oliveira</Authors>
       <Copyright>Copyright © 2026 Rafael Oliveira</Copyright>
       <Description>A .NET MAUI plugin that brings full OpenType variable font axis control to your app. Set Weight, Width, Slant, Optical Size, and dozens of other axes directly from XAML using simple attached properties — no custom renderers required. Works consistently across Android, iOS, macOS (Mac Catalyst), and Windows with a unified cross-platform API.</Description>

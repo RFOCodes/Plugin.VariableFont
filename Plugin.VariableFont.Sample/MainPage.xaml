@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
              x:Class="Plugin.VariableFont.Sample.MainPage"
-             BackgroundColor="Black">
+             BackgroundColor="White">
 
     <ScrollView>
         <VerticalStackLayout VerticalOptions="Start"
@@ -52,8 +52,8 @@
                                      FontFamily="MaterialSymbols"
                                      Size="80"
                                      Glyph="&#xeadb;"
-                                     Color="White"
-                                     vf:VariableFont.Weight="800"
+                                     Color="Black"
+                                     vf:VariableFont.Weight="100"
                                      vf:VariableFont.Width="150"
                                      vf:VariableFont.Fill="False" />
                 </ImageButton.Source>
@@ -82,9 +82,9 @@
 
             <TimePicker FontFamily="GoogleSansFlex"
                         FontSize="30"
-                        vf:VariableFont.Weight="400"
-                        vf:VariableFont.Roundness="0"
-                        vf:VariableFont.Width="100"/>
+                        vf:VariableFont.Weight="900"
+                        vf:VariableFont.Roundness="100"
+                        vf:VariableFont.Width="200"/>
 
             <Picker Title="Select an Item!"
                     vf:VariableFont.FontFamily="GoogleSansFlex"
