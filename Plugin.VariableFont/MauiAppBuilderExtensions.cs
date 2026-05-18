@@ -2,13 +2,10 @@ namespace Plugin.VariableFont;
 
 public static class MauiAppBuilderExtensions
 {
-   extension(MauiAppBuilder builder)
+   public static MauiAppBuilder UseVariableFont(this MauiAppBuilder builder)
    {
-      public MauiAppBuilder UseVariableFont()
-      {
-         VariableFont.Enable();
-         Handlers.HandlerService.Execute(builder);
-         return builder;
-      }
+      VariableFont.Enable();
+      Handlers.HandlerService.Execute(builder);
+      return builder;
    }
 }

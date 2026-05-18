@@ -10,7 +10,7 @@ public static partial class CustomButtonHandler
          Microsoft.Maui.Handlers.ButtonHandler.Mapper,
          "VariableButtonSettings",
          h => h.PlatformView?.TitleLabel?.Font,
-         (h, f) => h.PlatformView?.TitleLabel?.Font = f);
+         (h, f) => { if (h.PlatformView?.TitleLabel is { } lbl) lbl.Font = f; });
    
    public static void Settings() { }
 

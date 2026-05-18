@@ -10,7 +10,7 @@ public static partial class CustomSearchBarHandler
          Microsoft.Maui.Handlers.SearchBarHandler.Mapper,
          "VariableSearchBarSettings",
          h => h.PlatformView?.SearchTextField?.Font,
-         (h, f) => h.PlatformView?.SearchTextField?.Font = f);
+         (h, f) => { if (h.PlatformView?.SearchTextField is { } tf) tf.Font = f; });
    
    public static void Settings() { }
 
