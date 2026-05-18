@@ -26,6 +26,7 @@
       <PackageProjectUrl>https://github.com/RFOCodes/Plugin.VariableFont</PackageProjectUrl>
       <RepositoryUrl>https://github.com/RFOCodes/Plugin.VariableFont</RepositoryUrl>
       <RepositoryType>git</RepositoryType>
+      <PackageIcon>icon.png</PackageIcon>
       <PackageTags>maui;dotnet-maui;variable-font;opentype;typography;font;font-weight;font-axes;font-variation;label;text;handler;custom-font;android;ios;windows;maccatalyst;cross-platform;xaml;attached-property</PackageTags>
       <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
    </PropertyGroup>
@@ -33,6 +34,7 @@
    <ItemGroup>
       <None Include="LICENSE" Pack="true" PackagePath=""/>
       <None Include="..\README.md" Pack="true" PackagePath=""/>
+      <None Include="Resource\Icon\icon.png" Pack="true" PackagePath=""/>
    </ItemGroup>
 
    <ItemGroup>
