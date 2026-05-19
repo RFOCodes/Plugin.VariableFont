@@ -21,7 +21,7 @@
 
 
       <PackageId>Plugin.VariableFont</PackageId>
-      <Version>1.0.3</Version>
+      <Version>1.0.4</Version>
       <Authors>Rafael Oliveira</Authors>
       <Copyright>Copyright © 2026 Rafael Oliveira</Copyright>
       <Description>A .NET MAUI plugin that brings full OpenType variable font axis control to your app. Set Weight, Width, Slant, Optical Size, and dozens of other axes directly from XAML using simple attached properties — no custom renderers required. Works consistently across Android, iOS, macOS (Mac Catalyst), and Windows with a unified cross-platform API.</Description>
@@ -42,9 +42,9 @@
    </ItemGroup>
 
    <ItemGroup>
-      <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" Condition="$(TargetFramework.StartsWith('net10.0'))"/>
-      <PackageReference Include="Microsoft.Maui.Controls" Version="9.*" Condition="$(TargetFramework.StartsWith('net9.0'))"/>
-      <PackageReference Include="Microsoft.Maui.Controls" Version="8.*" Condition="$(TargetFramework.StartsWith('net8.0'))"/>
+      <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.0" Condition="$(TargetFramework.StartsWith('net10.0'))"/>
+      <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.0" Condition="$(TargetFramework.StartsWith('net9.0'))"/>
+      <PackageReference Include="Microsoft.Maui.Controls" Version="8.0.0" Condition="$(TargetFramework.StartsWith('net8.0'))"/>
    </ItemGroup>
    
    <ItemGroup>

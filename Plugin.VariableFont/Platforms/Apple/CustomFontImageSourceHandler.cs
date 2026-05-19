@@ -7,20 +7,27 @@ namespace Plugin.VariableFont;
 public static partial class CustomFontImageSourceHandler
 {
 
+   internal static UIKit.UIImage? CreateVariableImage(FontImageSource source) => CreateImage(source);
+
    private static UIKit.UIImage? CreateImage(FontImageSource source)
    {
       if (string.IsNullOrEmpty(source.Glyph))
          return null;
-      
+
       var image = GlyphHelper.RenderVariableGlyph(
          glyph:      source.Glyph,
          fontFamily: source.FontFamily,
-         color:      source.Color?.ToPlatform() ?? UIKit.UIColor.Black,
+         color:      source.Color?.ToPlatform() ?? DefaultIconColor(),
          scale:      UIKit.UIScreen.MainScreen.Scale,
          source:     source);
 
       return image?.ImageWithRenderingMode(UIKit.UIImageRenderingMode.AlwaysOriginal);
    }
+
+   private static UIKit.UIColor DefaultIconColor() =>
+      Application.Current?.RequestedTheme == AppTheme.Dark
+         ? UIKit.UIColor.White
+         : UIKit.UIColor.Black;
    
    public static void Settings()
    {
@@ -32,13 +39,16 @@ public static partial class CustomFontImageSourceHandler
          ApplyImageButton(handler, (ImageButton)view);
       });
 
-      Microsoft.Maui.Handlers.ImageHandler.Mapper.AppendToMapping("VariableFontImageSettings", (handler, view) =>
-      {
-         if (view.Source is not FontImageSource source) return;
-         if (!VariableFont.HasAnyProperty(source)) return;
-         if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
-         ApplyImage(handler, (Image)view);
-      });
+      Microsoft.Maui.Handlers.ImageHandler.Mapper.AppendToMapping(
+         nameof(Microsoft.Maui.Controls.Image.Source),
+         (handler, view) =>
+         {
+            if (view is not Image image) return;
+            if (image.Source is not FontImageSource source) return;
+            if (!VariableFont.HasAnyProperty(source)) return;
+            if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
+            ApplyImage(handler, image);
+         });
 
       Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping(
          nameof(Microsoft.Maui.Controls.Button.ImageSource),
@@ -68,6 +78,19 @@ public static partial class CustomFontImageSourceHandler
    {
       if (image.Source is not FontImageSource source) return;
       handler.PlatformView.Image = CreateImage(source);
+      VariableFont._imageElementCache.AddOrUpdate(source, image);
+      var vfSize = VariableFont.GetFontSize(source);
+      var size = vfSize is > 0 ? vfSize.Value : source.Size > 0 ? source.Size : -1;
+      if (size > 0)
+      {
+         // Defer so we run after UpdateFlyoutItemStyles (called from BindingContextChanged)
+         // which resets WidthRequest/HeightRequest to MAUI's default 22pt via the item style.
+         MainThread.BeginInvokeOnMainThread(() =>
+         {
+            image.WidthRequest = size;
+            image.HeightRequest = size;
+         });
+      }
    }
    
 }

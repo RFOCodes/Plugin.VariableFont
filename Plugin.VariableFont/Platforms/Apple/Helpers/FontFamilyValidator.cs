@@ -3,7 +3,7 @@ namespace Plugin.VariableFont.Helpers;
 
 public static class FontFamilyValidator
 {
-   public static bool Validate(string fontFamily)
+   public static bool Validate(string? fontFamily)
    {
       if (string.IsNullOrEmpty(fontFamily) || string.IsNullOrWhiteSpace(fontFamily))
       {

@@ -11,6 +11,7 @@ public static class VariableFont
 {
 
    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BindableObject, object> _marked = new();
+   internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FontImageSource, Microsoft.Maui.Controls.Image> _imageElementCache = new();
    private static bool _initialized = false;
    internal static void Enable() => _initialized = true;
 
@@ -1181,6 +1182,13 @@ public static class VariableFont
 #if IOS || MACCATALYST || ANDROID || WINDOWS
          case Shell sh:
             CustomShellHandler.Apply(sh);
+            CustomShellFlyoutItemHandler.EnsureShellHooked(sh);
+            break;
+         case MenuItem mi:
+            CustomShellFlyoutItemHandler.Apply(mi);
+            break;
+         case BaseShellItem shellItem:
+            CustomShellFlyoutItemHandler.Apply(shellItem);
             break;
 #endif
          case Span span
@@ -1234,6 +1242,12 @@ public static class VariableFont
          case Image {Handler: IImageHandler h} view:
             CustomFontImageSourceHandler.ApplyImage(h, view);
             break;
+#if IOS || MACCATALYST || ANDROID || WINDOWS
+         case BaseShellItem:
+         case MenuItem:
+            CustomShellFlyoutItemHandler.ApplyFlyoutIcon(source);
+            break;
+#endif
       }
    }
    

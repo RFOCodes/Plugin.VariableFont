@@ -4,12 +4,15 @@ using Android.Widget;
 using Microsoft.Maui.Controls;
 using Microsoft.Maui.LifecycleEvents;
 using Plugin.VariableFont.Helpers;
+using System.Runtime.CompilerServices;
 
 namespace Plugin.VariableFont;
 
 [System.Runtime.Versioning.SupportedOSPlatform("android26.0")]
 public static partial class CustomShellHandler
 {
+   private static readonly ConditionalWeakTable<Shell, object> _navigatedHooked = new();
+
    public static void Settings(MauiAppBuilder builder)
    {
       builder.ConfigureLifecycleEvents(lifecycle =>
@@ -34,12 +37,25 @@ public static partial class CustomShellHandler
    {
       if (Build.VERSION.SdkInt < BuildVersionCodes.O) return;
       if (!VariableFont.HasAnyProperty(shell)) return;
+      HookNavigation(shell);
       ApplyAsync(shell);
+   }
+
+   private static void HookNavigation(Shell shell)
+   {
+      if (_navigatedHooked.TryGetValue(shell, out _)) return;
+      _navigatedHooked.GetOrCreateValue(shell);
+
+      shell.Navigated += (s, e) =>
+      {
+         // MAUI posts its own toolbar title updates to the main-thread queue after
+         // Shell.Navigated fires. We need to wait for those to settle before applying.
+         if (s is Shell sh) ApplyAsync(sh);
+      };
    }
 
    private static async void ApplyAsync(Shell shell)
    {
-      await Task.Delay(150);
       ApplyToToolbar(shell);
    }
 
@@ -60,7 +76,6 @@ public static partial class CustomShellHandler
       var typeface = TypefaceCache.Get(assetManager, assetName, variation);
       if (typeface is null) return;
 
-      // The toolbar lives in the Activity window, not in the Shell's own platform view.
       var decorView = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.DecorView
          as Android.Views.ViewGroup;
       if (decorView is null) return;
@@ -70,8 +85,7 @@ public static partial class CustomShellHandler
 
       var fontSize = VariableFont.GetFontSize(shell);
 
-      // The toolbar title is an internal AppCompatTextView child created lazily on first layout.
-      // Post a second time so it exists before we iterate.
+      // Toolbar title TextView is created lazily — Post ensures it exists before we iterate.
       toolbar.Post(() =>
       {
          for (int i = 0; i < toolbar.ChildCount; i++)
@@ -84,7 +98,7 @@ public static partial class CustomShellHandler
       });
    }
 
-   private static T? FindView<T>(Android.Views.ViewGroup parent) where T : Android.Views.View
+   internal static T? FindView<T>(Android.Views.ViewGroup parent) where T : Android.Views.View
    {
       for (int i = 0; i < parent.ChildCount; i++)
       {

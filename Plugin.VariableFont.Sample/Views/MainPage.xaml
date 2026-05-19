@@ -2,8 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
-             x:Class="Plugin.VariableFont.Sample.MainPage"
-             BackgroundColor="White">
+             x:Class="Plugin.VariableFont.Sample.Views.MainPage">
 
     <ScrollView>
         <VerticalStackLayout VerticalOptions="Start"
@@ -52,9 +51,7 @@
                                      FontFamily="MaterialSymbols"
                                      Size="80"
                                      Glyph="&#xeadb;"
-                                     Color="Black"
                                      vf:VariableFont.Weight="100"
-                                     vf:VariableFont.Width="150"
                                      vf:VariableFont.Fill="False" />
                 </ImageButton.Source>
             </ImageButton>

@@ -13,7 +13,6 @@ public static class GlyphHelper
       float density,
       FontImageSource source)
    {
-      // Priority: vf:VariableFont.FontSize → source.Size → 14 (default)
       double pointSize = VariableFont.GetFontSize(source) is double vfSize && vfSize > 0
          ? vfSize
          : source.Size > 0 ? source.Size : 14;
@@ -22,7 +21,6 @@ public static class GlyphHelper
       paint.TextSize = (float)(pointSize * density);
       paint.Color = color;
 
-      // Priority: vf:VariableFont.FontFamily → native FontFamily parameter
       var effectiveFontFamily = Helpers.FontHelper.FontFamily(source) ?? fontFamily;
 
       var assetManager = Android.App.Application.Context.Assets!;

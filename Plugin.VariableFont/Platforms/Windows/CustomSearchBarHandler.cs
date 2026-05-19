@@ -19,8 +19,6 @@ public static partial class CustomSearchBarHandler
    {
       if (!VariableFont.HasAnyProperty(view)) return;
 
-      // MAUI's platform view is an AutoSuggestBox (a Control); its templated
-      // inner TextBox inherits the font properties set on the control.
       if (handler.PlatformView is FrameworkElement fe)
          WindowsFontApplier<SearchBar>.Apply(view, fe, handler.MauiContext);
    }

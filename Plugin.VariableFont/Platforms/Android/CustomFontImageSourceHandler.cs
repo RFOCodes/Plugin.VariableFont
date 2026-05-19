@@ -17,13 +17,16 @@ public static partial class CustomFontImageSourceHandler
          ApplyImageButton(handler, (ImageButton)view);
       });
 
-      Microsoft.Maui.Handlers.ImageHandler.Mapper.AppendToMapping("VariableFontImageSettings", (handler, view) =>
-      {
-         if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
-         if (view.Source is not FontImageSource source) return;
-         if (!VariableFont.HasAnyProperty(source)) return;
-         ApplyImage(handler, (Image)view);
-      });
+      Microsoft.Maui.Handlers.ImageHandler.Mapper.AppendToMapping(
+         nameof(Microsoft.Maui.Controls.Image.Source),
+         (handler, view) =>
+         {
+            if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
+            if (view is not Image image) return;
+            if (image.Source is not FontImageSource source) return;
+            if (!VariableFont.HasAnyProperty(source)) return;
+            ApplyImage(handler, image);
+         });
 
       Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping(
          nameof(Microsoft.Maui.Controls.Button.ImageSource),
@@ -34,6 +37,26 @@ public static partial class CustomFontImageSourceHandler
             if (button.ImageSource is not FontImageSource source) return;
             if (!VariableFont.HasAnyProperty(source)) return;
             ApplyButton(handler, button);
+         });
+
+      // Flyout item titles: fires when MAUI binds Label.Text during RecyclerView onBindViewHolder,
+      // before the view is ever drawn — guarantees zero flash on first flyout open.
+      // BindingContext of the flyout cell's Label is the ShellContent/MenuItem with vf: properties.
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping(
+         nameof(Microsoft.Maui.Controls.Label.Text),
+         (handler, view) =>
+         {
+            if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
+            if (view is not Label label) return;
+            if (label.BindingContext is not BindableObject item) return;
+            if (!VariableFont.HasAnyProperty(item)) return;
+            var ctx = handler.PlatformView.Context ?? Android.App.Application.Context;
+            var typeface = AndroidFontBuilder<BindableObject>.Build(item, ctx);
+            if (typeface is null) return;
+            handler.PlatformView.Typeface = typeface;
+            var fontSize = VariableFont.GetFontSize(item);
+            if (fontSize is double size && size > 0)
+               handler.PlatformView.SetTextSize(Android.Util.ComplexUnitType.Sp, (float)size);
          });
    }
 
@@ -83,14 +106,42 @@ public static partial class CustomFontImageSourceHandler
          source.Glyph, source.FontFamily,
          ToAndroidColor(source.Color), context.Resources?.DisplayMetrics?.Density ?? 1f, source);
       handler.PlatformView.SetImageBitmap(bitmap);
+      VariableFont._imageElementCache.AddOrUpdate(source, image);
+      var vfSize = VariableFont.GetFontSize(source);
+      var size = vfSize is > 0 ? vfSize.Value : source.Size > 0 ? source.Size : -1;
+      if (size > 0)
+      {
+         MainThread.BeginInvokeOnMainThread(() =>
+         {
+            image.WidthRequest = size;
+            image.HeightRequest = size;
+         });
+      }
    }
 
-   private static Android.Graphics.Color ToAndroidColor(Microsoft.Maui.Graphics.Color? color) =>
-      color is null ? Android.Graphics.Color.Black
-         : Android.Graphics.Color.Argb(
-            (int)(color.Alpha * 255),
-            (int)(color.Red   * 255),
-            (int)(color.Green * 255),
-            (int)(color.Blue  * 255));
+   internal static Android.Graphics.Drawables.BitmapDrawable? CreateVariableDrawable(FontImageSource source)
+   {
+      if (string.IsNullOrEmpty(source.Glyph)) return null;
+      var context = Android.App.Application.Context;
+      var density  = context.Resources?.DisplayMetrics?.Density ?? 1f;
+      var bitmap   = GlyphHelper.RenderVariableGlyph(
+         source.Glyph, source.FontFamily,
+         ToAndroidColor(source.Color), density, source);
+      return new Android.Graphics.Drawables.BitmapDrawable(context.Resources, bitmap);
+   }
+
+   internal static Android.Graphics.Color ToAndroidColor(Microsoft.Maui.Graphics.Color? color)
+   {
+      if (color is null)
+         return Application.Current?.RequestedTheme == AppTheme.Dark
+            ? Android.Graphics.Color.White
+            : Android.Graphics.Color.Black;
+
+      return Android.Graphics.Color.Argb(
+         (int)(color.Alpha * 255),
+         (int)(color.Red   * 255),
+         (int)(color.Green * 255),
+         (int)(color.Blue  * 255));
+   }
 }
 #endif
