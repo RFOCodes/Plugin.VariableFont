@@ -2,6 +2,7 @@
 using Android.Widget;
 using AndroidX.DrawerLayout.Widget;
 using AndroidX.RecyclerView.Widget;
+using Google.Android.Material.BottomNavigation;
 using Google.Android.Material.Tabs;
 using Plugin.VariableFont.Helpers;
 using System.Runtime.CompilerServices;
@@ -86,7 +87,37 @@ public static class CustomShellFlyoutItemHandler
       var decorView = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.DecorView
          as Android.Views.ViewGroup;
       if (decorView is null) return;
-      decorView.Post(() => FindAndApplyTabLayouts(shell, decorView));
+      // Post first to exit the current frame, then hook IOnPreDrawListener so we run after ALL
+      // pending layout/binding passes — including MAUI's own BNV selection-state updates that
+      // are posted after Shell.Navigated when the user navigates via the flyout menu.
+      decorView.Post(() =>
+      {
+         if (decorView.ViewTreeObserver is { IsAlive: true } vto)
+            vto.AddOnPreDrawListener(new TabLayoutPreDrawListener(shell, decorView));
+         else
+            FindAndApplyTabLayouts(shell, decorView);
+      });
+   }
+
+   private sealed class TabLayoutPreDrawListener
+      : Java.Lang.Object, Android.Views.ViewTreeObserver.IOnPreDrawListener
+   {
+      private readonly Shell _shell;
+      private readonly Android.Views.ViewGroup _root;
+
+      internal TabLayoutPreDrawListener(Shell shell, Android.Views.ViewGroup root)
+      {
+         _shell = shell;
+         _root = root;
+      }
+
+      public bool OnPreDraw()
+      {
+         if (_root.ViewTreeObserver is { IsAlive: true } vto)
+            vto.RemoveOnPreDrawListener(this);
+         FindAndApplyTabLayouts(_shell, _root);
+         return true;
+      }
    }
 
    private static void FindAndApplyTabLayouts(Shell shell, Android.Views.ViewGroup root)
@@ -104,6 +135,8 @@ public static class CustomShellFlyoutItemHandler
          var child = root.GetChildAt(i);
          if (child is TabLayout tabLayout)
             ApplyFontsToTabLayout(shell, tabLayout);
+         else if (child is BottomNavigationView bnv)
+            ApplyFontsToBottomNavigation(shell, bnv);
          else if (child is Android.Views.ViewGroup vg)
             FindAndApplyTabLayouts(shell, vg);
       }
@@ -117,11 +150,27 @@ public static class CustomShellFlyoutItemHandler
          if (tab?.Text is not string title || string.IsNullOrEmpty(title)) continue;
          var item = FindTrackedItemByTitle(shell, title);
          if (item is null || !VariableFont.HasAnyProperty(item)) continue;
-         var context = Android.App.Application.Context;
-         var typeface = AndroidFontBuilder<BindableObject>.Build(item, context);
+         var typeface = AndroidFontBuilder<BindableObject>.Build(item, Android.App.Application.Context);
          if (typeface is null) continue;
          var fontSize = VariableFont.GetFontSize(item);
          FindAndApplyTypeface(tabLayout, title, typeface, fontSize);
+      }
+   }
+
+   private static void ApplyFontsToBottomNavigation(Shell shell, BottomNavigationView bnv)
+   {
+      var menu = bnv.Menu;
+      for (int i = 0; i < menu.Size(); i++)
+      {
+         var menuItem = menu.GetItem(i);
+         var title = menuItem?.TitleFormatted?.ToString();
+         if (title is null) continue;
+         var item = FindTrackedItemByTitle(shell, title);
+         if (item is null || !VariableFont.HasAnyProperty(item)) continue;
+         var typeface = AndroidFontBuilder<BindableObject>.Build(item, Android.App.Application.Context);
+         if (typeface is null) continue;
+         var fontSize = VariableFont.GetFontSizeTabBar(item) ?? VariableFont.GetFontSize(item);
+         FindAndApplyTypeface(bnv, title, typeface, fontSize);
       }
    }
 

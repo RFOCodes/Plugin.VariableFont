@@ -61,12 +61,13 @@
     </Shell.Resources>
     
     <FlyoutItem Route="animals"
-                FlyoutDisplayOptions="AsSingleItem">
+                FlyoutDisplayOptions="AsMultipleItems">
         <Tab Title="Domestic"
              Route="domestic"
              Icon="paw.png"
              vf:VariableFont.FontFamily="Nabla"
-             vf:VariableFont.FontSize="10">
+             vf:VariableFont.FontSize="35"
+             vf:VariableFont.FontSizeTabBar="10">
             <ShellContent Route="cats"
                           Style="{StaticResource DomesticShell}"
                           Title="Cats"
@@ -92,7 +93,8 @@
                       Icon="monkey.png"
                       ContentTemplate="{DataTemplate views:MainPage}"
                       vf:VariableFont.FontFamily="Sixtyfour"
-                      vf:VariableFont.FontSize="10"
+                      vf:VariableFont.FontSize="40"
+                      vf:VariableFont.FontSizeTabBar="8"
                       vf:VariableFont.Weight="700"/>
         <ShellContent Route="elephants"
                       Style="{StaticResource ElephantsShell}"
@@ -100,7 +102,8 @@
                       Icon="elephant.png"
                       ContentTemplate="{DataTemplate views:MainPage}"
                       vf:VariableFont.FontFamily="ShantellSans"
-                      vf:VariableFont.FontSize="10"
+                      vf:VariableFont.FontSizeTabBar="10"
+                      vf:VariableFont.FontSize="35"
                       vf:VariableFont.Weight="400"/>
         <ShellContent Route="bears"
                       Style="{StaticResource BearsShell}"
@@ -108,7 +111,7 @@
                       Icon="bear.png"
                       ContentTemplate="{DataTemplate views:MainPage}"
                       vf:VariableFont.FontFamily="Honk"
-                      vf:VariableFont.FontSize="10"
+                      vf:VariableFont.FontSize="45"
                       vf:VariableFont.Weight="100"/>
     </FlyoutItem>
 

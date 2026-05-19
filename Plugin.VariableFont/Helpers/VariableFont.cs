@@ -505,11 +505,22 @@ public static class VariableFont
          null,
          propertyChanged: OnPropertyChanged);
 
+   public static readonly BindableProperty FontSizeTabBarProperty =
+      BindableProperty.CreateAttached(
+         "FontSizeTabBar",
+         typeof(double?),
+         typeof(VariableFont),
+         null,
+         propertyChanged: OnPropertyChanged);
+
    public static string? GetFontFamily(BindableObject view) => (string?)view.GetValue(FontFamilyProperty);
    public static void SetFontFamily(BindableObject view, string? value) => view.SetValue(FontFamilyProperty, value);
-   
+
    public static double? GetFontSize(BindableObject view) => (double?)view.GetValue(FontSizeProperty);
    public static void SetFontSize(BindableObject view, double? value) => view.SetValue(FontSizeProperty, value);
+
+   public static double? GetFontSizeTabBar(BindableObject view) => (double?)view.GetValue(FontSizeTabBarProperty);
+   public static void SetFontSizeTabBar(BindableObject view, double? value) => view.SetValue(FontSizeTabBarProperty, value);
    
    /// <summary>
    /// Adjust the style from lighter to bolder in typographic color, by varying stroke weights, spacing and kerning, and other aspects of the type. This typically changes overall width, and so may be used in conjunction with Width and Grade axes.

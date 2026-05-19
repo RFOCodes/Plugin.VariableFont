@@ -79,17 +79,37 @@ public static class CustomShellFlyoutItemHandler
    {
       MainThread.BeginInvokeOnMainThread(async () =>
       {
-         await Task.Delay(1);
+         // Yield twice to the iOS run loop so MAUI's own tab-bar selection updates
+         // (posted after Shell.Navigated when navigating via the flyout) complete first.
+         await Task.Yield();
+         await Task.Yield();
          if (shell.Handler?.PlatformView is not UIView rootView) return;
-         ApplyFontToTabLabels(rootView, shell);
+         ApplyFontToTabLabels(rootView, shell, insideTabBar: false);
       });
    }
 
-   private static void ApplyFontToTabLabels(UIView view, Shell shell)
+   private static void ApplyFontToTabLabels(UIView view, Shell shell, bool insideTabBar)
    {
       // Skip UITableView (flyout cells) and UINavigationBar (Shell title, managed by CustomShellHandler).
       if (view is UITableView) return;
       if (view is UINavigationBar) return;
+
+      // NOTE — UITabBar long-press limitation (iOS 13+):
+      // When the user long-presses a bottom tab bar item the system re-renders it from
+      // UITabBarAppearance (set by MAUI), which resets the label font to the system default
+      // for the duration of the press. Releasing immediately re-applies our font via
+      // Shell.Navigated. There is no public API to override this:
+      //   • UITabBarItem.SetTitleTextAttributes(_:for:) is ignored when UITabBarAppearance
+      //     is active (iOS 13+), which MAUI always enables.
+      //   • UITabBarAppearance only supports a single UITabBarItemAppearance shared across
+      //     all items — per-item fonts are not possible through that system.
+      //   • Subclassing UITabBarButton (Apple private class) or replacing UITabBar entirely
+      //     would break MAUI's Shell rendering pipeline.
+      // Direct UILabel.Font manipulation (current approach) is the only viable path for
+      // per-item variable font support; the brief state-transition flash is a known,
+      // unresolvable UIKit constraint.
+
+      bool nowInsideTabBar = insideTabBar || view is UITabBar;
 
       if (view is UILabel label && !string.IsNullOrEmpty(label.Text))
       {
@@ -97,7 +117,15 @@ public static class CustomShellFlyoutItemHandler
          if (item is not null && VariableFont.HasAnyProperty(item))
          {
             var font = BuildFont(item);
-            if (font is not null) label.Font = font;
+            if (font is not null)
+            {
+               if (nowInsideTabBar)
+               {
+                  var tabBarSize = VariableFont.GetFontSizeTabBar(item);
+                  if (tabBarSize is > 0) font = font.WithSize((nfloat)tabBarSize.Value);
+               }
+               label.Font = font;
+            }
          }
       }
       else if (view is UIButton btn && !string.IsNullOrEmpty(btn.CurrentTitle))
@@ -106,13 +134,20 @@ public static class CustomShellFlyoutItemHandler
          if (item is not null && VariableFont.HasAnyProperty(item))
          {
             var font = BuildFont(item);
-            if (font is not null && btn.TitleLabel is not null)
-               btn.TitleLabel.Font = font;
+            if (font is not null)
+            {
+               if (nowInsideTabBar)
+               {
+                  var tabBarSize = VariableFont.GetFontSizeTabBar(item);
+                  if (tabBarSize is > 0) font = font.WithSize((nfloat)tabBarSize.Value);
+               }
+               if (btn.TitleLabel is not null) btn.TitleLabel.Font = font;
+            }
          }
       }
 
       foreach (var sub in view.Subviews)
-         ApplyFontToTabLabels(sub, shell);
+         ApplyFontToTabLabels(sub, shell, nowInsideTabBar);
    }
 
    private static void DeferUntilParentSet(Element element)
