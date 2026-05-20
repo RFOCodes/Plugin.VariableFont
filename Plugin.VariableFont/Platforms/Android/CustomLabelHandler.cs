@@ -1,5 +1,6 @@
 #if ANDROID
 using Android.Text;
+using Android.Text.Style;
 using Android.Widget;
 using Microsoft.Maui.Handlers;
 using Plugin.VariableFont.Helpers;
@@ -72,10 +73,9 @@ public static partial class CustomLabelHandler
                   var variation = BuildVariationStringHelper<Span>.Build(span, effectiveFontFamily);
                   var typeface = TypefaceCache.Get(tv.Context.Assets, assetName, variation);
 
-                  // TypefaceSpan(Typeface) requires API 28+
-                  if (typeface is not null && Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.P)
+                  if (typeface is not null)
                      spannable.SetSpan(
-                        new Android.Text.Style.TypefaceSpan(typeface),
+                        new VariableTypefaceSpan(typeface),
                         offset, offset + length,
                         SpanTypes.ExclusiveExclusive);
                }
@@ -96,6 +96,34 @@ public static partial class CustomLabelHandler
       }
 
       tv.TextFormatted = spannable;
+   }
+
+   private sealed class VariableTypefaceSpan : MetricAffectingSpan
+   {
+      private readonly Android.Graphics.Typeface _typeface;
+
+      public VariableTypefaceSpan(Android.Graphics.Typeface typeface)
+      {
+         _typeface = typeface;
+      }
+
+      public override void UpdateDrawState(TextPaint? tp)
+      {
+         if (tp is null) return;
+         Apply(tp);
+      }
+
+      public override void UpdateMeasureState(TextPaint? tp)
+      {
+         if (tp is null) return;
+         Apply(tp);
+      }
+
+      private void Apply(TextPaint paint)
+      {
+         paint.SetTypeface(_typeface);
+         paint.Flags |= Android.Graphics.PaintFlags.SubpixelText;
+      }
    }
 }
 #endif
