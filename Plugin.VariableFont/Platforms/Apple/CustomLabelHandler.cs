@@ -26,7 +26,6 @@ public static partial class CustomLabelHandler
          if (!VariableFont.HasAnyProperty(label) && !VariableFont.HasAnySpanProperty(label))
             return;
 
-         // For FormattedText, validation is done per-span inside ApplyToSpan
          if (label.FormattedText is not null)
          {
             ApplyToView(handler, label);
@@ -34,6 +33,7 @@ public static partial class CustomLabelHandler
          }
 
          var labelFontFamily = FontHelper.FontFamily(label);
+         if (string.IsNullOrEmpty(labelFontFamily)) return;
          var ctFont = CTFont.GetCTFont(labelFontFamily, 16);
          if (ctFont == null)
          {

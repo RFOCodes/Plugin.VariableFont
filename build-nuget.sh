@@ -95,11 +95,10 @@ for tfm in lib_tfms:
     for dep in template_deps:
         new_dep = ET.SubElement(group, dep.tag)
         new_dep.attrib.update(dep.attrib)
-        # Replace MAUI version constraint for net8 (e.g. 9.0.120 -> 8.0.0)
+        # Use 8.0.0 as minimum — csproj targets 8.* so any 8.x is acceptable.
+        # Avoid copying the net9/net10 patch number (e.g. 9.0.120 has no 8.x equivalent).
         ver = new_dep.get('version', '')
-        if ver.startswith('9.'):
-            new_dep.set('version', '8.' + ver[2:])
-        elif ver.startswith('10.'):
+        if ver.startswith('9.') or ver.startswith('10.'):
             new_dep.set('version', '8.0.0')
     deps.insert(0, group)
     print(f'  Added dependency group: {tfm}')

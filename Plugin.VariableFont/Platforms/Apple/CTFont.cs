@@ -30,7 +30,6 @@ public static class CTFont
          {
             var faces = UIKit.UIFont.FontNamesForFamilyName(family);
 
-            // Extract style suffix from alias (e.g. "FrauncesItalic" - "fraunces" = "italic")
             var styleSuffix = normalized.Replace(familyNormalized, "").Trim();
 
             string? postScriptName = null;

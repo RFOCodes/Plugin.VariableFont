@@ -183,12 +183,16 @@ public static class BuildVariationHelper<T> where T: BindableObject
             nameof(VariableFont.CounterWidthProperty).Replace("Property", "")),
          [_ytdeTag] = (s => ToFloat(VariableFont.GetDescenderDepth(s)),
             nameof(VariableFont.DescenderDepthProperty).Replace("Property", "")),
+#pragma warning disable CA1416
          [_ehltTag] = (s => ToFloat(VariableFont.GetEdgeHighlight(s)),
             nameof(VariableFont.EdgeHighlightProperty).Replace("Property", "")),
+#pragma warning restore CA1416
          [_elgrTag] = (s => ToFloat(VariableFont.GetElementGrid(s)),
             nameof(VariableFont.ElementGridProperty).Replace("Property", "")),
+#pragma warning disable CA1416
          [_edptTag] = (s => ToFloat(VariableFont.GetExtrusionDepth(s)),
             nameof(VariableFont.ExtrusionDepthProperty).Replace("Property", "")),
+#pragma warning restore CA1416
          [_ytfiTag] = (s => ToFloat(VariableFont.GetFigureHeight(s)),
             nameof(VariableFont.FigureHeightProperty).Replace("Property", "")),
          [_flarTag] = (s => ToFloat(VariableFont.GetFlare(s)),

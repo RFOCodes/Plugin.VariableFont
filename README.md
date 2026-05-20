@@ -83,6 +83,51 @@ Customize the Shell navigation bar title (iOS, macCatalyst and Android only):
 
 > **Note:** `Shell` is not supported on Windows. See [Platform Support](#platform-support) for details.
 
+### Shell Flyout menu items, tab sections and bottom tab bar
+
+Apply variable fonts to flyout menu items (`FlyoutItem`, `Tab`, `MenuItem`) and to `ShellContent` items that appear as top tabs inside a `Tab` section:
+
+```xml
+<FlyoutItem FlyoutDisplayOptions="AsMultipleItems">
+
+    <!-- Tab appears in the flyout menu — FontFamily/FontSize control its label there -->
+    <Tab Title="Domestic"
+         vf:VariableFont.FontFamily="Nabla"
+         vf:VariableFont.FontSize="14">
+
+        <!-- ShellContent items appear as top tabs inside the section page -->
+        <ShellContent Title="Cats"
+                      vf:VariableFont.FontFamily="Danfo"
+                      vf:VariableFont.FontSize="15"
+                      vf:VariableFont.Weight="300" />
+        <ShellContent Title="Dogs"
+                      vf:VariableFont.FontFamily="Doto"
+                      vf:VariableFont.FontSize="15"
+                      vf:VariableFont.Weight="900" />
+    </Tab>
+
+    <!-- ShellContent items appear both in the flyout AND in the bottom tab bar -->
+    <ShellContent Title="Monkeys"
+                  vf:VariableFont.FontFamily="Sixtyfour"
+                  vf:VariableFont.FontSize="14"
+                  vf:VariableFont.FontSizeTabBar="10"
+                  vf:VariableFont.Weight="700" />
+</FlyoutItem>
+```
+
+#### `FontSizeTabBar`
+
+When a `FlyoutItem` renders its children in **both** the flyout menu and the **bottom tab bar** simultaneously, the same item label appears in two places that typically require different sizes. Use `vf:VariableFont.FontSizeTabBar` to set the font size **exclusively** for the bottom tab bar label, while `vf:VariableFont.FontSize` continues to control the flyout menu label:
+
+| Property | Controls |
+|---|---|
+| `FontSize` | Flyout menu label, top tab section label |
+| `FontSizeTabBar` | Bottom tab bar label only |
+
+If `FontSizeTabBar` is not set, the bottom tab bar falls back to `FontSize`.
+
+> **⚠️ iOS — Long-press on bottom tab bar items:** When the user presses and holds a bottom tab bar item on iOS, the system briefly re-renders the item from its `UITabBarAppearance` (configured by MAUI), which resets the label to the system font for the duration of the press. Releasing the item immediately re-applies the custom font. This is a UIKit limitation: `UITabBar` in iOS 13+ uses `UITabBarAppearance` for all state rendering, and there is no public API to set per-item fonts for individual control states via that system. The only viable approach for per-item font customisation is direct `UILabel` manipulation, which does not survive state transitions triggered by the platform.
+
 ---
 
 ## Platform Support

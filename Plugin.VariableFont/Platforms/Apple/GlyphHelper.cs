@@ -18,14 +18,17 @@ public static class GlyphHelper
         NFloat scale,
         FontImageSource source)
     {
+        var vfSize = VariableFont.GetFontSize(source);
+        var size = (NFloat)(vfSize is > 0 ? vfSize.Value : source.Size > 0 ? source.Size : 14);
+
         var fontName = ResolvePostScriptName(fontFamily) ?? "-apple-system";
         var descriptor = UIFontDescriptor
-            .FromName(fontName, (NFloat)source.Size)
+            .FromName(fontName, size)
             .CreateWithAttributes(new NSDictionary(BuildVariationHelper<FontImageSource>.VariationKey, BuildVariationHelper<FontImageSource>.BuildVariationSettings(source)));
 
-        var font = UIFont.FromDescriptor(descriptor,(NFloat)source.Size);
+        var font = UIFont.FromDescriptor(descriptor, size);
 
-        return RenderGlyph(glyph, font, color, (NFloat)source.Size, scale);
+        return RenderGlyph(glyph, font, color, size, scale);
     }
 
     private static UIImage? RenderGlyph(string glyph, UIFont font, UIColor color, NFloat size, NFloat scale)

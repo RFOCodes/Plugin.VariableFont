@@ -11,6 +11,7 @@ public static class VariableFont
 {
 
    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BindableObject, object> _marked = new();
+   internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FontImageSource, Microsoft.Maui.Controls.Image> _imageElementCache = new();
    private static bool _initialized = false;
    internal static void Enable() => _initialized = true;
 
@@ -504,11 +505,22 @@ public static class VariableFont
          null,
          propertyChanged: OnPropertyChanged);
 
+   public static readonly BindableProperty FontSizeTabBarProperty =
+      BindableProperty.CreateAttached(
+         "FontSizeTabBar",
+         typeof(double?),
+         typeof(VariableFont),
+         null,
+         propertyChanged: OnPropertyChanged);
+
    public static string? GetFontFamily(BindableObject view) => (string?)view.GetValue(FontFamilyProperty);
    public static void SetFontFamily(BindableObject view, string? value) => view.SetValue(FontFamilyProperty, value);
-   
+
    public static double? GetFontSize(BindableObject view) => (double?)view.GetValue(FontSizeProperty);
    public static void SetFontSize(BindableObject view, double? value) => view.SetValue(FontSizeProperty, value);
+
+   public static double? GetFontSizeTabBar(BindableObject view) => (double?)view.GetValue(FontSizeTabBarProperty);
+   public static void SetFontSizeTabBar(BindableObject view, double? value) => view.SetValue(FontSizeTabBarProperty, value);
    
    /// <summary>
    /// Adjust the style from lighter to bolder in typographic color, by varying stroke weights, spacing and kerning, and other aspects of the type. This typically changes overall width, and so may be used in conjunction with Width and Grade axes.
@@ -1181,6 +1193,13 @@ public static class VariableFont
 #if IOS || MACCATALYST || ANDROID || WINDOWS
          case Shell sh:
             CustomShellHandler.Apply(sh);
+            CustomShellFlyoutItemHandler.EnsureShellHooked(sh);
+            break;
+         case MenuItem mi:
+            CustomShellFlyoutItemHandler.Apply(mi);
+            break;
+         case BaseShellItem shellItem:
+            CustomShellFlyoutItemHandler.Apply(shellItem);
             break;
 #endif
          case Span span
@@ -1234,6 +1253,12 @@ public static class VariableFont
          case Image {Handler: IImageHandler h} view:
             CustomFontImageSourceHandler.ApplyImage(h, view);
             break;
+#if IOS || MACCATALYST || ANDROID || WINDOWS
+         case BaseShellItem:
+         case MenuItem:
+            CustomShellFlyoutItemHandler.ApplyFlyoutIcon(source);
+            break;
+#endif
       }
    }
    

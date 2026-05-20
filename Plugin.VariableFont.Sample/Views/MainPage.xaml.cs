@@ -2,7 +2,7 @@
 using Microsoft.Maui;
 using Microsoft.Maui.Controls;
 
-namespace Plugin.VariableFont.Sample;
+namespace Plugin.VariableFont.Sample.Views;
 
 public partial class MainPage : ContentPage
 {
