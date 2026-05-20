@@ -86,8 +86,10 @@ public static partial class CustomShellHandler
       var fontSize = VariableFont.GetFontSize(shell);
 
       // Toolbar title TextView is created lazily — Post ensures it exists before we iterate.
+      // Guard IsDisposed: the toolbar may be destroyed by navigation before the callback runs.
       toolbar.Post(() =>
       {
+         if (toolbar.Handle == IntPtr.Zero) return;
          for (int i = 0; i < toolbar.ChildCount; i++)
          {
             if (toolbar.GetChildAt(i) is not TextView tv) continue;
