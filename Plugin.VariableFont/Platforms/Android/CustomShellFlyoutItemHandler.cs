@@ -16,6 +16,7 @@ public static class CustomShellFlyoutItemHandler
    private static readonly ConditionalWeakTable<Shell, List<WeakReference<BindableObject>>> _trackedItems = new();
    private static readonly List<WeakReference<BindableObject>> _pendingItems = new();
    private static readonly ConditionalWeakTable<RecyclerView, object> _hookedRecyclers = new();
+   private static readonly ConditionalWeakTable<RecyclerView, object> _prewarmedRecyclers = new();
 
    internal static void EnsureShellHooked(Shell shell)
    {
@@ -49,7 +50,11 @@ public static class CustomShellFlyoutItemHandler
       // before performDraw(). This is the only hook guaranteed to fire before first pixel.
       var decorView = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity?.Window?.DecorView
          as Android.Views.ViewGroup;
-      decorView?.Post(() => HookRecyclerViews(shell, decorView));
+      if (decorView is not null)
+      {
+         HookRecyclerViews(shell, decorView);
+         PrewarmFlyoutRecyclerViews(shell, decorView);
+      }
    }
 
    public static void ApplyFlyoutIcon(FontImageSource source)
@@ -120,6 +125,27 @@ public static class CustomShellFlyoutItemHandler
       }
    }
 
+   private sealed class FlyoutPreDrawListener
+      : Java.Lang.Object, Android.Views.ViewTreeObserver.IOnPreDrawListener
+   {
+      private readonly Shell _shell;
+      private readonly Android.Views.ViewGroup _root;
+
+      internal FlyoutPreDrawListener(Shell shell, Android.Views.ViewGroup root)
+      {
+         _shell = shell;
+         _root = root;
+      }
+
+      public bool OnPreDraw()
+      {
+         if (_root.ViewTreeObserver is { IsAlive: true } vto)
+            vto.RemoveOnPreDrawListener(this);
+         ExecuteApplyAll(_shell, _root);
+         return true;
+      }
+   }
+
    private static void FindAndApplyTabLayouts(Shell shell, Android.Views.ViewGroup root)
    {
       // Only search the content area of DrawerLayout (child 0), not the flyout drawer.
@@ -159,8 +185,14 @@ public static class CustomShellFlyoutItemHandler
 
    private static void ApplyFontsToBottomNavigation(Shell shell, BottomNavigationView bnv)
    {
+      // BNV's first child is the internal BottomNavigationMenuView.
+      // Its children are BottomNavigationItemView instances — one per menu item, in order.
+      // Label text can be empty for unselected items in LABEL_VISIBILITY_AUTO mode, so we
+      // use positional lookup (index) instead of text-matching to reach every item view.
+      if (bnv.ChildCount == 0 || bnv.GetChildAt(0) is not Android.Views.ViewGroup menuView) return;
+
       var menu = bnv.Menu;
-      for (int i = 0; i < menu.Size(); i++)
+      for (int i = 0; i < menu.Size() && i < menuView.ChildCount; i++)
       {
          var menuItem = menu.GetItem(i);
          var title = menuItem?.TitleFormatted?.ToString();
@@ -170,14 +202,34 @@ public static class CustomShellFlyoutItemHandler
          var typeface = AndroidFontBuilder<BindableObject>.Build(item, Android.App.Application.Context);
          if (typeface is null) continue;
          var fontSize = VariableFont.GetFontSizeTabBar(item) ?? VariableFont.GetFontSize(item);
-         FindAndApplyTypeface(bnv, title, typeface, fontSize);
+         if (menuView.GetChildAt(i) is Android.Views.ViewGroup itemView)
+            ApplyTypefaceToViewGroup(itemView, typeface, fontSize);
+      }
+   }
+
+   // Recursively applies typeface (and optional size) to every TextView within a view group.
+   // Used for BNV item views — applies to both largeLabel and smallLabel regardless of visibility.
+   private static void ApplyTypefaceToViewGroup(Android.Views.ViewGroup parent, Android.Graphics.Typeface typeface, double? fontSize)
+   {
+      for (int i = 0; i < parent.ChildCount; i++)
+      {
+         var child = parent.GetChildAt(i);
+         if (child is TextView tv)
+         {
+            tv.Typeface = typeface;
+            if (fontSize is double size && size > 0)
+               tv.SetTextSize(Android.Util.ComplexUnitType.Sp, (float)size);
+         }
+         else if (child is Android.Views.ViewGroup vg)
+            ApplyTypefaceToViewGroup(vg, typeface, fontSize);
       }
    }
 
    // --- RecyclerView child-attach hook ---
 
    // Walk the view tree and add IOnChildAttachStateChangeListener to every RecyclerView found.
-   // Idempotent — skips already-hooked instances via _hookedRecyclers.
+   // Idempotent — skips already-hooked instances via _hookedRecyclers. Immediately applies
+   // fonts to any children already attached when the hook is registered.
    private static void HookRecyclerViews(Shell shell, Android.Views.ViewGroup root)
    {
       for (int i = 0; i < root.ChildCount; i++)
@@ -190,6 +242,20 @@ public static class CustomShellFlyoutItemHandler
             {
                _hookedRecyclers.GetOrCreateValue(rv);
                rv.AddOnChildAttachStateChangeListener(new FlyoutItemAttachListener(shell));
+
+               // Apply immediately to children already attached before the hook was registered.
+               for (int j = 0; j < rv.ChildCount; j++)
+               {
+                  if (rv.GetChildAt(j) is not Android.Views.ViewGroup row) continue;
+                  var title = FindFirstText(row);
+                  if (title is null) continue;
+                  var item = FindTrackedItemByTitle(shell, title);
+                  if (item is null) continue;
+                  ApplyTypefaceToTitle(title, item, row);
+                  var icon = GetVFIcon(item);
+                  if (icon is not null)
+                     ApplyIconsToViewTree(row, [(title, icon)]);
+               }
             }
          }
          else if (child is Android.Views.ViewGroup vg)
@@ -197,8 +263,10 @@ public static class CustomShellFlyoutItemHandler
       }
    }
 
-   // Fires inside RecyclerView.onLayout() — after onBindViewHolder (all MAUI binding and
-   // UpdateFlyoutItemStyles resets complete), before performDraw(). Zero flash guaranteed.
+   // Fires inside RecyclerView.onLayout() — after onBindViewHolder. However, MAUI may post
+   // UpdateFlyoutItemStyles to the main-thread queue from onBindViewHolder, which would run
+   // AFTER this listener fires (since we're still in the middle of the layout pass). Deferring
+   // with view.Post() ensures we run after those posted style resets.
    private sealed class FlyoutItemAttachListener : Java.Lang.Object, RecyclerView.IOnChildAttachStateChangeListener
    {
       private readonly Shell _shell;
@@ -207,14 +275,14 @@ public static class CustomShellFlyoutItemHandler
       public void OnChildViewAttachedToWindow(Android.Views.View view)
       {
          if (view is not Android.Views.ViewGroup row) return;
-         var title = FindFirstText(row);
-         if (title is null) return;
-         var item = FindTrackedItemByTitle(_shell, title);
-         if (item is null) return;
-         ApplyTypefaceToTitle(title, item, row);
-         var icon = GetVFIcon(item);
-         if (icon is not null)
-            ApplyIconsToViewTree(row, [(title, icon)]);
+
+         ApplyFlyoutRow(_shell, row);
+
+         view.Post(() =>
+         {
+            if (view.Handle == IntPtr.Zero) return;
+            ApplyFlyoutRow(_shell, row);
+         });
       }
 
       public void OnChildViewDetachedFromWindow(Android.Views.View view) { }
@@ -258,7 +326,18 @@ public static class CustomShellFlyoutItemHandler
       if (decorView is null) return;
       // Re-scan for RecyclerViews (handles late-created views after first open).
       HookRecyclerViews(shell, decorView);
-      decorView.Post(() => ExecuteApplyAll(shell, decorView));
+      PrewarmFlyoutRecyclerViews(shell, decorView);
+      ExecuteApplyAll(shell, decorView);
+      // Post first, then IOnPreDrawListener — ensures we run after ALL MAUI-posted flyout
+      // style resets (including UpdateFlyoutItemStyles posts from onBindViewHolder), right
+      // before the first draw of the flyout.
+      decorView.Post(() =>
+      {
+         if (decorView.ViewTreeObserver is { IsAlive: true } vto)
+            vto.AddOnPreDrawListener(new FlyoutPreDrawListener(shell, decorView));
+         else
+            ExecuteApplyAll(shell, decorView);
+      });
    }
 
    private static bool ExecuteApplyAll(Shell shell, Android.Views.ViewGroup decorView)
@@ -334,6 +413,84 @@ public static class CustomShellFlyoutItemHandler
          _pendingItems.RemoveAll(wr => !wr.TryGetTarget(out _));
          if (!_pendingItems.Any(wr => wr.TryGetTarget(out var t) && ReferenceEquals(t, item)))
             _pendingItems.Add(new WeakReference<BindableObject>(item));
+      }
+   }
+
+   private static void ApplyFlyoutRow(Shell shell, Android.Views.ViewGroup row)
+   {
+      var title = FindFirstText(row);
+      if (title is null) return;
+      var item = FindTrackedItemByTitle(shell, title);
+      if (item is null) return;
+      ApplyTypefaceToTitle(title, item, row);
+      var icon = GetVFIcon(item);
+      if (icon is not null)
+         ApplyIconsToViewTree(row, [(title, icon)]);
+   }
+
+   private static void PrewarmFlyoutRecyclerViews(Shell shell, Android.Views.ViewGroup root)
+   {
+      foreach (var recyclerView in FindRecyclerViews(root))
+      {
+         if (_prewarmedRecyclers.TryGetValue(recyclerView, out _)) continue;
+         _prewarmedRecyclers.GetOrCreateValue(recyclerView);
+         recyclerView.Post(() => PrewarmRecyclerView(shell, recyclerView));
+      }
+   }
+
+   private static List<RecyclerView> FindRecyclerViews(Android.Views.ViewGroup root)
+   {
+      var results = new List<RecyclerView>();
+      CollectRecyclerViews(root, results);
+      return results;
+   }
+
+   private static void CollectRecyclerViews(Android.Views.ViewGroup root, List<RecyclerView> results)
+   {
+      for (int i = 0; i < root.ChildCount; i++)
+      {
+         var child = root.GetChildAt(i);
+         if (child is AndroidX.AppCompat.Widget.Toolbar) continue;
+         if (child is RecyclerView rv)
+            results.Add(rv);
+         else if (child is Android.Views.ViewGroup vg)
+            CollectRecyclerViews(vg, results);
+      }
+   }
+
+   private static void PrewarmRecyclerView(Shell shell, RecyclerView recyclerView)
+   {
+      if (recyclerView.Handle == IntPtr.Zero) return;
+      var adapter = recyclerView.GetAdapter();
+      if (adapter is null) return;
+
+      var itemCount = adapter.ItemCount;
+      if (itemCount <= 0) return;
+
+      var pool = recyclerView.GetRecycledViewPool();
+
+      for (int position = 0; position < itemCount; position++)
+      {
+         RecyclerView.ViewHolder? holder = null;
+
+         try
+         {
+            var viewType = adapter.GetItemViewType(position);
+            holder = (RecyclerView.ViewHolder)adapter.CreateViewHolder(recyclerView, viewType);
+            adapter.BindViewHolder(holder, position);
+
+            if (holder.ItemView is Android.Views.ViewGroup row)
+               ApplyFlyoutRow(shell, row);
+         }
+         catch
+         {
+            return;
+         }
+         finally
+         {
+            if (holder is not null)
+               pool.PutRecycledView(holder);
+         }
       }
    }
 
@@ -430,6 +587,8 @@ public static class CustomShellFlyoutItemHandler
       for (int i = 0; i < parent.ChildCount; i++)
       {
          var child = parent.GetChildAt(i);
+         if (child is BottomNavigationView) continue;
+         if (child is AndroidX.AppCompat.Widget.Toolbar) continue;
          if (child is TextView tv && tv.Text == title)
          {
             tv.Typeface = typeface;
@@ -450,6 +609,8 @@ public static class CustomShellFlyoutItemHandler
       for (int i = 0; i < parent.ChildCount; i++)
       {
          var child = parent.GetChildAt(i);
+         if (child is BottomNavigationView) continue;
+         if (child is AndroidX.AppCompat.Widget.Toolbar) continue;
          if (child is TextView tv && tv.Text == title)
          {
             tv.Typeface = typeface;

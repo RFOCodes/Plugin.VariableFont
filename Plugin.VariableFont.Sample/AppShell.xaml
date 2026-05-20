@@ -39,18 +39,24 @@
                BasedOn="{StaticResource BaseStyle}">
             <Setter Property="Shell.BackgroundColor"
                     Value="#689F39" />
+            <Setter Property="Shell.TabBarTitleColor" Value="Yellow"/>
+            <Setter Property="Shell.TabBarUnselectedColor" Value="LightGreen"/>
         </Style>
         <Style x:Key="ElephantsShell"
                TargetType="Element"
                BasedOn="{StaticResource BaseStyle}">
             <Setter Property="Shell.BackgroundColor"
                     Value="#ED3B3B" />
+            <Setter Property="Shell.TabBarTitleColor" Value="Yellow"/>
+            <Setter Property="Shell.TabBarUnselectedColor" Value="LightPink"/>
         </Style>
         <Style x:Key="BearsShell"
                TargetType="Element"
                BasedOn="{StaticResource BaseStyle}">
             <Setter Property="Shell.BackgroundColor"
                     Value="#546DFE" />
+            <Setter Property="Shell.TabBarTitleColor" Value="Yellow"/>
+            <Setter Property="Shell.TabBarUnselectedColor" Value="LightBlue"/>
         </Style>
         <Style x:Key="AboutShell"
                TargetType="Element"
