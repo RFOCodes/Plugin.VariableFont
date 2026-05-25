@@ -91,10 +91,10 @@ jobs:
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android --no-restore
 
       - name: Build iOS host
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-ios --no-restore
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-ios --no-restore
 
       - name: Build MacCatalyst host
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-maccatalyst --no-restore
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-maccatalyst --no-restore
 
   android-ui:
     needs: host-build-smoke
@@ -163,7 +163,7 @@ jobs:
           appium driver install xcuitest@7.35.0
 
       - name: Build iOS host app
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-ios -c Release
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-ios -c Release
 
       - name: Restore iOS UI tests
         run: dotnet restore tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj
@@ -210,7 +210,7 @@ jobs:
 
       - name: Run iOS UI tests
         env:
-          VF_IOS_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
+          VF_IOS_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net9.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
         shell: bash
         run: |
           appium --address 127.0.0.1 --port 4723 > /tmp/appium-ios.log 2>&1 &
@@ -241,14 +241,14 @@ jobs:
           appium driver install mac2@2.2.2
 
       - name: Build MacCatalyst host app
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-maccatalyst -c Release
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-maccatalyst -c Release
 
       - name: Restore MacCatalyst UI tests
         run: dotnet restore tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj
 
       - name: Run MacCatalyst UI tests
         env:
-          VF_MACCATALYST_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
+          VF_MACCATALYST_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net9.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
         shell: bash
         run: |
           appium --address 127.0.0.1 --port 4723 > /tmp/appium-maccatalyst.log 2>&1 &
