@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="Plugin.VariableFont.TestHost.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:Plugin.VariableFont.TestHost.Views"
+    xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
+    Title="VariableFont Test Host"
+    FlyoutBehavior="Flyout"
+    vf:VariableFont.FontFamily="Bitcount"
+    vf:VariableFont.FontSize="30"
+    vf:VariableFont.Weight="500">
+
+    <FlyoutItem Route="suite">
+        <ShellContent
+            Title="Overview"
+            AutomationId="OverviewFlyoutItem"
+            Route="overview"
+            ContentTemplate="{DataTemplate views:OverviewPage}"
+            vf:VariableFont.FontFamily="Workbench"
+            vf:VariableFont.FontSize="18"
+            vf:VariableFont.Weight="500">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xe88a;"
+                                 Size="24"
+                                 vf:VariableFont.FontSize="48"
+                                 vf:VariableFont.Weight="500" />
+            </ShellContent.Icon>
+        </ShellContent>
+        <ShellContent
+            Title="Formatted"
+            AutomationId="FormattedFlyoutItem"
+            Route="formatted"
+            ContentTemplate="{DataTemplate views:FormattedTextPage}"
+            vf:VariableFont.FontFamily="Fraunces"
+            vf:VariableFont.FontSize="18"
+            vf:VariableFont.Weight="650">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xe3c9;"
+                                 Size="24" />
+            </ShellContent.Icon>
+        </ShellContent>
+        <ShellContent
+            Title="Icons"
+            AutomationId="IconsFlyoutItem"
+            Route="icons"
+            ContentTemplate="{DataTemplate views:IconPage}"
+            vf:VariableFont.FontFamily="GoogleSansFlex"
+            vf:VariableFont.FontSize="18"
+            vf:VariableFont.Weight="700">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xf0fd;"
+                                 Size="24"
+                                 vf:VariableFont.FontSize="56"
+                                 vf:VariableFont.FontSizeTabBar="12"
+                                 vf:VariableFont.Fill="True" />
+            </ShellContent.Icon>
+        </ShellContent>
+    </FlyoutItem>
+
+    <MenuItem
+        Text="Help"
+        AutomationId="FlyoutHelpMenuItem"
+        vf:VariableFont.FontFamily="Workbench"
+        vf:VariableFont.FontSize="18"
+        vf:VariableFont.Weight="400" />
+</Shell>

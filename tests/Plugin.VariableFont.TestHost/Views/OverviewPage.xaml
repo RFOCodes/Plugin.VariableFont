@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
+             x:Class="Plugin.VariableFont.TestHost.Views.OverviewPage"
+             Title="Overview">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+            <Label Text="Variable Font Regression Suite"
+                   AutomationId="OverviewHeading"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   FontFamily="Bitcount"
+                   FontSize="44"
+                   vf:VariableFont.Weight="500" />
+
+            <Label Text="Shell title, flyout items, labels, spans and font icons are exercised here."
+                   AutomationId="OverviewSubheading"
+                   FontSize="16"
+                   TextColor="{StaticResource SecondaryTextColor}" />
+
+            <Border BackgroundColor="{StaticResource CardBackgroundColor}" StrokeThickness="0" Padding="16">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Shell title should remain on Bitcount 30 / 500 across navigation."
+                           AutomationId="ShellTitleExpectationLabel"
+                           AutomationProperties.ExcludedWithChildren="True"
+                           FontFamily="GoogleSansFlex"
+                           FontSize="18"
+                           vf:VariableFont.Weight="450" />
+
+                    <Button Text="Open Flyout"
+                            AutomationId="OpenFlyoutButton"
+                            Clicked="OpenFlyoutButton_OnClicked" />
+
+                    <Button Text="Go To Formatted"
+                            AutomationId="NavigateFormattedPageButton"
+                            Clicked="NavigateFormattedPageButton_OnClicked" />
+
+                    <Button Text="Go To Icons"
+                            AutomationId="NavigateIconsPageButton"
+                            Clicked="NavigateIconsPageButton_OnClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Bitcount"
+                   AutomationId="OverviewVariableLabel"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   FontFamily="Bitcount"
+                   FontSize="64"
+                   vf:VariableFont.Weight="500" />
+
+            <Label AutomationId="OverviewFormattedLabel"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   FontFamily="GoogleSansFlex"
+                   FontSize="24">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="Fraunces "
+                              vf:VariableFont.FontFamily="Fraunces"
+                              vf:VariableFont.Weight="300" />
+                        <Span Text="Bold"
+                              vf:VariableFont.FontFamily="GoogleSansFlex"
+                              vf:VariableFont.Weight="800"
+                              vf:VariableFont.Width="120" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

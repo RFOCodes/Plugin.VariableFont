@@ -9,3 +9,6 @@ riderModule.iml
 nupkg/
 *.nupkg
 *.snupkg
+
+# UI test artifacts (generated snapshots)
+tests/artifacts/

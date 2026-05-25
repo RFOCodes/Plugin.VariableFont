@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-android</TargetFrameworks>
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Plugin.VariableFont.TestHost</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+    <ApplicationTitle>Plugin.VariableFont.TestHost</ApplicationTitle>
+    <ApplicationId>com.rafacodes.plugin.variablefont.testhost</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <WindowsPackageType>None</WindowsPackageType>
+
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+    <EmbedAssembliesIntoApk Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">true</EmbedAssembliesIntoApk>
+    <AndroidPackageFormat Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">apk</AndroidPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="..\..\Plugin.VariableFont.Sample\Resources\AppIcon\appicon.svg" ForegroundFile="..\..\Plugin.VariableFont.Sample\Resources\AppIcon\appiconfg.svg" Color="#1B1B1F" />
+    <MauiSplashScreen Include="..\..\Plugin.VariableFont.Sample\Resources\Splash\splash.svg" Color="#1B1B1F" BaseSize="128,128" />
+
+    <MauiFont Include="..\..\Plugin.VariableFont.Sample\Resources\Fonts\Bitcount.ttf" Link="Resources\Fonts\Bitcount.ttf" />
+    <MauiFont Include="..\..\Plugin.VariableFont.Sample\Resources\Fonts\Fraunces.ttf" Link="Resources\Fonts\Fraunces.ttf" />
+    <MauiFont Include="..\..\Plugin.VariableFont.Sample\Resources\Fonts\GoogleSansFlex.ttf" Link="Resources\Fonts\GoogleSansFlex.ttf" />
+    <MauiFont Include="..\..\Plugin.VariableFont.Sample\Resources\Fonts\MaterialIconsRound-Regular.otf" Link="Resources\Fonts\MaterialIconsRound-Regular.otf" />
+    <MauiFont Include="..\..\Plugin.VariableFont.Sample\Resources\Fonts\Workbench.ttf" Link="Resources\Fonts\Workbench.ttf" />
+    <MauiFont Include="..\..\Plugin.VariableFont.Sample\Resources\Fonts\material-symbols-rounded.ttf" Link="Resources\Fonts\material-symbols-rounded.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Plugin.VariableFont\Plugin.VariableFont.csproj" />
+  </ItemGroup>
+</Project>

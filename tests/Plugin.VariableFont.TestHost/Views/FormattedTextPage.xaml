@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
+             x:Class="Plugin.VariableFont.TestHost.Views.FormattedTextPage"
+             Title="Formatted">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+            <Label Text="Formatted spans"
+                   AutomationId="FormattedPageHeading"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   FontFamily="Bitcount"
+                   FontSize="40"
+                   vf:VariableFont.Weight="500" />
+
+            <Label FontSize="32"
+                   AutomationId="FormattedPageLabel"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   FontFamily="GoogleSansFlex">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="Thin "
+                              vf:VariableFont.FontFamily="Fraunces"
+                              vf:VariableFont.Weight="100" />
+                        <Span Text="Wide "
+                              vf:VariableFont.FontFamily="GoogleSansFlex"
+                              vf:VariableFont.Weight="800"
+                              vf:VariableFont.Width="150" />
+                        <Span Text="Workbench"
+                              FontFamily="Workbench"
+                              vf:VariableFont.Weight="500" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+
+            <Button Text="Back To Overview"
+                    AutomationId="BackToOverviewButton"
+                    Clicked="BackToOverviewButton_OnClicked" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

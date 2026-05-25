@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
+             x:Class="Plugin.VariableFont.TestHost.Views.IconPage"
+             Title="Icons">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+            <Label Text="Font icons"
+                   AutomationId="IconPageHeading"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   FontFamily="Bitcount"
+                   FontSize="40"
+                   vf:VariableFont.Weight="500" />
+
+            <Image AutomationId="VariableIconImage"
+                   AutomationProperties.ExcludedWithChildren="True"
+                   WidthRequest="96"
+                   HeightRequest="96">
+                <Image.Source>
+                    <FontImageSource FontFamily="MaterialSymbols"
+                                     Glyph="&#xeadb;"
+                                     Size="96"
+                                     Color="White"
+                                     vf:VariableFont.Weight="100"
+                                     vf:VariableFont.Fill="False" />
+                </Image.Source>
+            </Image>
+
+            <Button Text="Open Flyout"
+                    AutomationId="IconPageOpenFlyoutButton"
+                    Clicked="OpenFlyoutButton_OnClicked" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
