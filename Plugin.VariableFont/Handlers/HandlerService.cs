@@ -4,6 +4,7 @@ public static class HandlerService
 {
    public static void Execute(MauiAppBuilder builder)
    {
+#if IOS || MACCATALYST || ANDROID || WINDOWS
       CustomLabelHandler.Settings();
       CustomFontImageSourceHandler.Settings();
       CustomEditorHandler.Settings();
@@ -15,5 +16,6 @@ public static class HandlerService
       CustomPickerHandler.Settings();
       CustomSearchBarHandler.Settings();
       CustomShellHandler.Settings(builder);
+#endif
    }
 }

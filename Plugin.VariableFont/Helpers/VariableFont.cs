@@ -1202,6 +1202,10 @@ public static class VariableFont
             CustomShellFlyoutItemHandler.Apply(shellItem);
             break;
 #endif
+         case FontImageSource source:
+            ApplyFontImageSource(source);
+            break;
+#if IOS || MACCATALYST || ANDROID || WINDOWS
          case Span span
             when span.Parent is FormattedString fs && fs.Parent is Label { Handler: ILabelHandler spanLh } spanLabel:
             _marked.GetOrCreateValue(spanLabel);
@@ -1219,9 +1223,6 @@ public static class VariableFont
          case RadioButton {Handler:IRadioButtonHandler h} view:
             CustomRadioButtonHandler.Apply(h, view);
             break;
-         case FontImageSource source:
-            ApplyFontImageSource(source);
-            break;
          case Button {Handler:IButtonHandler h} view:
             CustomButtonHandler.Apply(h, view);
             break;
@@ -1237,11 +1238,13 @@ public static class VariableFont
          case SearchBar {Handler:ISearchBarHandler h} view:
             CustomSearchBarHandler.Apply(h, view);
             break;
+#endif
       }
    }
 
    private static void ApplyFontImageSource(FontImageSource source)
    {
+#if IOS || MACCATALYST || ANDROID || WINDOWS
       switch (source.Parent)
       {
          case ImageButton {Handler: IImageButtonHandler h} view:
@@ -1256,10 +1259,11 @@ public static class VariableFont
 #if IOS || MACCATALYST || ANDROID || WINDOWS
          case BaseShellItem:
          case MenuItem:
-            CustomShellFlyoutItemHandler.ApplyFlyoutIcon(source);
+            CustomShellFlyoutItemHandler.ApplyShellIcon(source);
             break;
 #endif
       }
+#endif
    }
    
    private static BindableProperty.CoerceValueDelegate CoerceRange(string propertyName, float min, float max,

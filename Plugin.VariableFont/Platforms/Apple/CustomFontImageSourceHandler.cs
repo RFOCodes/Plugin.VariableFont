@@ -7,9 +7,15 @@ namespace Plugin.VariableFont;
 public static partial class CustomFontImageSourceHandler
 {
 
-   internal static UIKit.UIImage? CreateVariableImage(FontImageSource source) => CreateImage(source);
+   internal static UIKit.UIImage? CreateVariableImage(
+      FontImageSource source,
+      double? sizeOverride = null,
+      bool useVariableFontSize = true) => CreateImage(source, sizeOverride, useVariableFontSize);
 
-   private static UIKit.UIImage? CreateImage(FontImageSource source)
+   private static UIKit.UIImage? CreateImage(
+      FontImageSource source,
+      double? sizeOverride = null,
+      bool useVariableFontSize = true)
    {
       if (string.IsNullOrEmpty(source.Glyph))
          return null;
@@ -19,7 +25,9 @@ public static partial class CustomFontImageSourceHandler
          fontFamily: source.FontFamily,
          color:      source.Color?.ToPlatform() ?? DefaultIconColor(),
          scale:      UIKit.UIScreen.MainScreen.Scale,
-         source:     source);
+         source:     source,
+         sizeOverride: sizeOverride,
+         useVariableFontSize: useVariableFontSize);
 
       return image?.ImageWithRenderingMode(UIKit.UIImageRenderingMode.AlwaysOriginal);
    }

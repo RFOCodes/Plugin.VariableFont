@@ -119,14 +119,42 @@ public static partial class CustomFontImageSourceHandler
       }
    }
 
-   internal static Android.Graphics.Drawables.BitmapDrawable? CreateVariableDrawable(FontImageSource source)
+   internal static Android.Graphics.Drawables.BitmapDrawable? CreateVariableDrawable(
+      FontImageSource source,
+      double? sizeOverride = null,
+      double? canvasSizeOverride = null,
+      bool useVariableFontSize = true)
    {
       if (string.IsNullOrEmpty(source.Glyph)) return null;
       var context = Android.App.Application.Context;
       var density  = context.Resources?.DisplayMetrics?.Density ?? 1f;
       var bitmap   = GlyphHelper.RenderVariableGlyph(
          source.Glyph, source.FontFamily,
-         ToAndroidColor(source.Color), density, source);
+         ToAndroidColor(source.Color), density, source, sizeOverride, canvasSizeOverride, useVariableFontSize);
+      return new Android.Graphics.Drawables.BitmapDrawable(context.Resources, bitmap);
+   }
+
+   internal static Android.Graphics.Drawables.BitmapDrawable? CreateTabBarDrawable(
+      FontImageSource source,
+      double? targetSize)
+   {
+      if (string.IsNullOrEmpty(source.Glyph)) return null;
+
+      var context = Android.App.Application.Context;
+      var baseSize = source.Size > 0 ? source.Size : 24;
+      var renderSize = targetSize is > 0 ? targetSize.Value : baseSize;
+      var canvasSize = renderSize < baseSize ? baseSize : renderSize;
+
+      var bitmap = GlyphHelper.RenderVariableGlyph(
+         source.Glyph,
+         source.FontFamily,
+         ToAndroidColor(source.Color),
+         context.Resources?.DisplayMetrics?.Density ?? 1f,
+         source,
+         sizeOverride: renderSize,
+         canvasSizeOverride: canvasSize,
+         useVariableFontSize: false);
+
       return new Android.Graphics.Drawables.BitmapDrawable(context.Resources, bitmap);
    }
 

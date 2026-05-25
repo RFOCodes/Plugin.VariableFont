@@ -13,6 +13,8 @@ public static class CustomShellFlyoutItemHandler
 
    public static void ApplyFlyoutIcon(FontImageSource source) { }
 
+   public static void ApplyShellIcon(FontImageSource source) => ApplyFlyoutIcon(source);
+
    public static void Apply(BindableObject item)
    {
       if (_warned) return;

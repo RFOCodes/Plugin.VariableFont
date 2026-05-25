@@ -43,11 +43,15 @@ public static class CustomShellFlyoutItemHandler
       }
    }
 
-   public static void ApplyFlyoutIcon(FontImageSource source)
+   public static void ApplyShellIcon(FontImageSource source)
    {
       var shell = Shell.Current;
-      if (shell is null || !shell.FlyoutIsPresented) return;
-      ApplyAllFlyoutItems(shell);
+      if (shell is null) return;
+
+      if (shell.FlyoutIsPresented)
+         ApplyAllFlyoutItems(shell);
+
+      ApplyToTabItemsAsync(shell);
    }
 
    public static void Apply(BindableObject item)
@@ -85,7 +89,36 @@ public static class CustomShellFlyoutItemHandler
          await Task.Yield();
          if (shell.Handler?.PlatformView is not UIView rootView) return;
          ApplyFontToTabLabels(rootView, shell, insideTabBar: false);
+         ApplyIconsToTabBar(rootView, shell);
       });
+   }
+
+   private static void ApplyIconsToTabBar(UIView rootView, Shell shell)
+   {
+      foreach (var tabBar in FindAllTabBars(rootView))
+      {
+         var items = tabBar.Items;
+         if (items is null) continue;
+
+         foreach (var tabBarItem in items)
+         {
+            if (string.IsNullOrEmpty(tabBarItem.Title)) continue;
+
+            var item = FindItemByTitle(shell, tabBarItem.Title!);
+            var icon = GetVFIcon(item);
+            if (icon is null) continue;
+            var sizeOverride = VariableFont.GetFontSizeTabBar(icon);
+
+            var image = CustomFontImageSourceHandler.CreateVariableImage(
+               icon,
+               sizeOverride,
+               useVariableFontSize: sizeOverride is > 0);
+            if (image is null) continue;
+
+            tabBarItem.Image = image;
+            tabBarItem.SelectedImage = image;
+         }
+      }
    }
 
    private static void ApplyFontToTabLabels(UIView view, Shell shell, bool insideTabBar)
@@ -315,6 +348,22 @@ public static class CustomShellFlyoutItemHandler
          return Helpers.FindDescendant.Find<UITableView>(window);
 
       return null;
+   }
+
+   private static List<UITabBar> FindAllTabBars(UIView rootView)
+   {
+      var results = new List<UITabBar>();
+      CollectTabBars(rootView, results);
+      return results;
+   }
+
+   private static void CollectTabBars(UIView view, List<UITabBar> results)
+   {
+      if (view is UITabBar tabBar)
+         results.Add(tabBar);
+
+      foreach (var sub in view.Subviews)
+         CollectTabBars(sub, results);
    }
 
    private static string? GetItemTitle(BindableObject item) => item switch

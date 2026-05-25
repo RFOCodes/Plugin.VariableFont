@@ -11,11 +11,24 @@ public static class GlyphHelper
       string fontFamily,
       Android.Graphics.Color color,
       float density,
-      FontImageSource source)
+      FontImageSource source,
+      double? sizeOverride = null,
+      double? canvasSizeOverride = null,
+      bool useVariableFontSize = true)
    {
-      double pointSize = VariableFont.GetFontSize(source) is double vfSize && vfSize > 0
-         ? vfSize
-         : source.Size > 0 ? source.Size : 14;
+      double pointSize;
+      if (sizeOverride is > 0)
+      {
+         pointSize = sizeOverride.Value;
+      }
+      else if (useVariableFontSize && VariableFont.GetFontSize(source) is double vfSize && vfSize > 0)
+      {
+         pointSize = vfSize;
+      }
+      else
+      {
+         pointSize = source.Size > 0 ? source.Size : 14;
+      }
 
       var paint = new Android.Graphics.Paint(Android.Graphics.PaintFlags.AntiAlias);
       paint.TextSize = (float)(pointSize * density);
@@ -33,14 +46,22 @@ public static class GlyphHelper
       var bounds = new Android.Graphics.Rect();
       paint.GetTextBounds(glyph, 0, glyph.Length, bounds);
 
+      double canvasPointSize = canvasSizeOverride is > 0
+         ? canvasSizeOverride.Value
+         : pointSize;
+
       int width  = bounds.Width()  > 0 ? bounds.Width()  : (int)(pointSize * density);
       int height = bounds.Height() > 0 ? bounds.Height() : (int)(pointSize * density);
+      int canvasWidth = Math.Max(width, (int)(canvasPointSize * density));
+      int canvasHeight = Math.Max(height, (int)(canvasPointSize * density));
 
       var bitmap = Android.Graphics.Bitmap.CreateBitmap(
-         width, height, Android.Graphics.Bitmap.Config.Argb8888!);
+         canvasWidth, canvasHeight, Android.Graphics.Bitmap.Config.Argb8888!);
 
       var canvas = new Android.Graphics.Canvas(bitmap);
-      canvas.DrawText(glyph, -bounds.Left, -bounds.Top, paint);
+      float x = (canvasWidth - bounds.Width()) / 2f - bounds.Left;
+      float y = (canvasHeight - bounds.Height()) / 2f - bounds.Top;
+      canvas.DrawText(glyph, x, y, paint);
 
       return bitmap;
    }

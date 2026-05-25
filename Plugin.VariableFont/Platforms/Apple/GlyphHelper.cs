@@ -16,10 +16,15 @@ public static class GlyphHelper
         string? fontFamily,
         UIColor color,
         NFloat scale,
-        FontImageSource source)
+        FontImageSource source,
+        double? sizeOverride = null,
+        bool useVariableFontSize = true)
     {
         var vfSize = VariableFont.GetFontSize(source);
-        var size = (NFloat)(vfSize is > 0 ? vfSize.Value : source.Size > 0 ? source.Size : 14);
+        var effectiveSize = sizeOverride is > 0
+            ? sizeOverride.Value
+            : useVariableFontSize && vfSize is > 0 ? vfSize.Value : source.Size > 0 ? source.Size : 14;
+        var size = (NFloat)effectiveSize;
 
         var fontName = ResolvePostScriptName(fontFamily) ?? "-apple-system";
         var descriptor = UIFontDescriptor

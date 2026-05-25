@@ -32,15 +32,23 @@ public class FontWeightConverter : TypeConverter
 
       if (value is string str)
       {
-         str = InvalidChars.Remove(str);
-         
-         if (float.TryParse(str.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+         var trimmed = str.Trim();
+
+         if (float.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
          {
             Validate(parsed);
             return parsed;
          }
 
-         if (Enum.TryParse<FontWeight>(str.Trim(), ignoreCase: true, out var enumVal))
+         str = InvalidChars.Remove(trimmed);
+
+         if (float.TryParse(str, NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
+         {
+            Validate(parsed);
+            return parsed;
+         }
+
+         if (Enum.TryParse<FontWeight>(str, ignoreCase: true, out var enumVal))
             return ToFloat(enumVal);
 
          throw new InvalidOperationException($"'{str}' is not a valid FontWeight. Use an alias (e.g. 'Bold') or a numeric value ({MinValue}–{MaxValue}).");

@@ -64,6 +64,31 @@ public static class CustomShellFlyoutItemHandler
       ApplyAllFlyoutItemsAsync(shell);
    }
 
+   public static void ApplyShellIcon(FontImageSource source)
+   {
+      if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
+
+      var item = source.Parent as BindableObject;
+      var shell = item switch
+      {
+         Element element => FindParentShell(element) ?? Shell.Current,
+         _ => Shell.Current
+      };
+
+      if (shell is null) return;
+
+      if (item is not null)
+      {
+         RegisterPending(item);
+         TrackItem(shell, item);
+         ApplyItemAsync(item);
+      }
+
+      EnsureShellHooked(shell);
+      ApplyAllFlyoutItemsAsync(shell);
+      ApplyToTabLayoutsAsync(shell);
+   }
+
    public static void Apply(BindableObject item)
    {
       if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
@@ -192,13 +217,30 @@ public static class CustomShellFlyoutItemHandler
       if (bnv.ChildCount == 0 || bnv.GetChildAt(0) is not Android.Views.ViewGroup menuView) return;
 
       var menu = bnv.Menu;
+
       for (int i = 0; i < menu.Size() && i < menuView.ChildCount; i++)
       {
          var menuItem = menu.GetItem(i);
          var title = menuItem?.TitleFormatted?.ToString();
          if (title is null) continue;
          var item = FindTrackedItemByTitle(shell, title);
-         if (item is null || !VariableFont.HasAnyProperty(item)) continue;
+         if (item is null) continue;
+
+         var icon = GetVFIcon(item);
+         if (icon is not null)
+         {
+            var iconSize = VariableFont.GetFontSizeTabBar(icon);
+            var drawable = CustomFontImageSourceHandler.CreateTabBarDrawable(icon, iconSize);
+            if (drawable is not null)
+            {
+               menuItem?.SetIcon(drawable);
+               if (menuView.GetChildAt(i) is Android.Views.ViewGroup iconItemView)
+                  ApplyTabBarIconToViewGroup(iconItemView, icon, drawable);
+            }
+         }
+
+         if (!VariableFont.HasAnyProperty(item)) continue;
+
          var typeface = AndroidFontBuilder<BindableObject>.Build(item, Android.App.Application.Context);
          if (typeface is null) continue;
          var fontSize = VariableFont.GetFontSizeTabBar(item) ?? VariableFont.GetFontSize(item);
@@ -222,6 +264,29 @@ public static class CustomShellFlyoutItemHandler
          }
          else if (child is Android.Views.ViewGroup vg)
             ApplyTypefaceToViewGroup(vg, typeface, fontSize);
+      }
+   }
+
+   private static void ApplyTabBarIconToViewGroup(
+      Android.Views.ViewGroup parent,
+      FontImageSource source,
+      Android.Graphics.Drawables.Drawable drawable)
+   {
+      var iconSize = VariableFont.GetFontSizeTabBar(source);
+      var baseSize = source.Size > 0 ? source.Size : 24;
+      for (int i = 0; i < parent.ChildCount; i++)
+      {
+         var child = parent.GetChildAt(i);
+         if (child is Android.Widget.ImageView imageView)
+         {
+            imageView.SetImageDrawable(drawable);
+            if (iconSize.HasValue && iconSize.Value > baseSize)
+               ResizeImageView(imageView, source, iconSize);
+         }
+         else if (child is Android.Views.ViewGroup viewGroup)
+         {
+            ApplyTabBarIconToViewGroup(viewGroup, source, drawable);
+         }
       }
    }
 
@@ -352,12 +417,19 @@ public static class CustomShellFlyoutItemHandler
 
       foreach (var wr in allTracked)
       {
-         if (!wr.TryGetTarget(out var item) || !VariableFont.HasAnyProperty(item)) continue;
+         if (!wr.TryGetTarget(out var item)) continue;
          var title = GetItemTitle(item);
          if (title is null) continue;
-         if (ApplyTypefaceToTitleChecked(title, item, decorView)) anyFound = true;
+
+         if (VariableFont.HasAnyProperty(item) &&
+             ApplyTypefaceToTitleChecked(title, item, decorView))
+         {
+            anyFound = true;
+         }
+
          var icon = GetVFIcon(item);
-         if (icon is not null) iconItems.Add((title, icon));
+         if (icon is not null)
+            iconItems.Add((title, icon));
       }
 
       if (iconItems.Count > 0)
@@ -631,9 +703,9 @@ public static class CustomShellFlyoutItemHandler
       _ => null
    };
 
-   private static void ResizeImageView(Android.Widget.ImageView iv, FontImageSource source)
+   private static void ResizeImageView(Android.Widget.ImageView iv, FontImageSource source, double? sizeOverride = null)
    {
-      var vfSize = VariableFont.GetFontSize(source);
+      var vfSize = sizeOverride ?? VariableFont.GetFontSize(source);
       var size = vfSize is > 0 ? vfSize.Value : source.Size > 0 ? source.Size : 0;
       if (size <= 0) return;
 
@@ -644,6 +716,13 @@ public static class CustomShellFlyoutItemHandler
       lp.Width  = px;
       lp.Height = px;
       iv.LayoutParameters = lp;
+      SetDrawableBounds(iv.Drawable, px);
+      iv.RequestLayout();
+   }
+
+   private static void SetDrawableBounds(Android.Graphics.Drawables.Drawable? drawable, int px)
+   {
+      drawable?.SetBounds(0, 0, px, px);
    }
 
    private static Shell? FindParentShell(Element element)
