@@ -19,10 +19,18 @@ public abstract class VariableFontUiTestBase
    protected AppiumDriver Driver => _driver ?? throw new InvalidOperationException("Driver not initialized.");
    protected SnapshotVerifier SnapshotVerifier => _snapshotVerifier ?? throw new InvalidOperationException("Snapshot verifier not initialized.");
    protected TestConfiguration Configuration => _configuration ?? throw new InvalidOperationException("Configuration not initialized.");
+   protected TestPlatform Platform => _platform;
 
    [SetUp]
    public void SetUp()
    {
+      if (_platform == TestPlatform.Windows)
+      {
+         Assert.Ignore(
+            "Windows UI coverage for Shell title, flyout items, Shell tab bar and Shell FontImageSource icons is skipped. " +
+            "WinUI 3 does not expose the hooks required for VariableFont overrides on Shell chrome or FontImageSource rasterization.");
+      }
+
       var configuration = TestConfiguration.TryCreate(_platform);
       if (configuration is null)
          Assert.Ignore($"Missing test app configuration for {_platform}. Set the VF_* environment variables for this platform.");
@@ -106,5 +114,11 @@ public abstract class VariableFontUiTestBase
    {
       var screenshot = Driver.GetScreenshot();
       return SnapshotVerifier.Verify(snapshotName, screenshot.AsByteArray, tolerancePercent);
+   }
+
+   protected void IgnoreOnWindowsShellChrome(string reason)
+   {
+      if (Platform == TestPlatform.Windows)
+         Assert.Ignore(reason);
    }
 }

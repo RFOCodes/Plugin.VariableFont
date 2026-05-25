@@ -128,6 +128,51 @@ If `FontSizeTabBar` is not set, the bottom tab bar falls back to `FontSize`.
 
 > **⚠️ iOS — Long-press on bottom tab bar items:** When the user presses and holds a bottom tab bar item on iOS, the system briefly re-renders the item from its `UITabBarAppearance` (configured by MAUI), which resets the label to the system font for the duration of the press. Releasing the item immediately re-applies the custom font. This is a UIKit limitation: `UITabBar` in iOS 13+ uses `UITabBarAppearance` for all state rendering, and there is no public API to set per-item fonts for individual control states via that system. The only viable approach for per-item font customisation is direct `UILabel` manipulation, which does not survive state transitions triggered by the platform.
 
+### ShellContent icons with `FontImageSource`
+
+You can also apply variable font axes directly to `ShellContent.Icon`:
+
+```xml
+<ShellContent Route="monkeys"
+              Title="Monkeys"
+              ContentTemplate="{DataTemplate views:MainPage}"
+              vf:VariableFont.FontFamily="Sixtyfour"
+              vf:VariableFont.FontSize="40"
+              vf:VariableFont.FontSizeTabBar="8"
+              vf:VariableFont.Weight="700">
+    <ShellContent.Icon>
+        <FontImageSource FontFamily="MaterialSymbols"
+                         Glyph="&#xf0fd;"
+                         Size="24"
+                         vf:VariableFont.Fill="True"
+                         vf:VariableFont.FontSize="65"
+                         vf:VariableFont.FontSizeTabBar="8"/>
+    </ShellContent.Icon>
+</ShellContent>
+```
+
+When a `ShellContent` item is shown in both the flyout menu and the bottom tab bar, icon sizing follows these rules on supported platforms:
+
+| Property | Controls |
+|---|---|
+| `Size` | Base icon size for regular rendering |
+| `FontSize` | Variable-font icon size in the flyout menu and other regular `FontImageSource` rendering |
+| `FontSizeTabBar` | Bottom tab bar icon size only |
+
+Rules:
+
+- `FontSize` on `FontImageSource` does **not** change the bottom tab bar icon size.
+- `FontSizeTabBar` changes only the configured bottom tab bar icon.
+- If `FontSizeTabBar` is not set, the bottom tab bar keeps the platform default icon size.
+- The flyout icon continues to use `FontSize` when set, otherwise `Size`.
+
+Support:
+
+- iOS: supported
+- macCatalyst: supported
+- Android: supported
+- Windows: not supported
+
 ---
 
 ## Platform Support
@@ -147,13 +192,15 @@ If `FontSizeTabBar` is not set, the bottom tab bar falls back to `FontSize`.
 | `DatePicker` | ✅ | ⚠️ | ✅ | ✅ |
 | `TimePicker` | ✅ | ⚠️ | ✅ | ✅ |
 | `Shell` (nav bar title) | ✅ | ✅ | ✅ | ❌ |
-| `FontImageSource` | ✅ | ✅ | ✅ | ⚠️ |
+| `Shell` flyout / tab labels | ✅ | ✅ | ✅ | ❌ |
+| `ShellContent.Icon` with `FontImageSource` | ✅ | ✅ | ✅ | ❌ |
+| `FontImageSource` (`Image`, `ImageButton`, `Button`) | ✅ | ✅ | ✅ | ⚠️ |
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 
 > **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently.
 
-> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `Shell` is **not supported** on Windows — the WinUI 3 `NavigationView` renders its chrome through a control template that explicitly sets its own font properties, with no public API to override them reliably; a one-time warning is emitted. `FontImageSource` is **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook); a one-time warning is emitted.
+> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `Shell` is **not supported** on Windows — Shell title, flyout labels, tab labels and `ShellContent.Icon` cannot be overridden reliably because WinUI 3 `NavigationView` owns that chrome through its control template and does not expose the required hooks. `FontImageSource` is also **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook), so `FontSizeTabBar` for `ShellContent.Icon` is unavailable there as well.
 
 ---
 
@@ -240,6 +287,14 @@ Variable font icons work on `ImageButton`, `Image`, and `Button` (as icon):
 </ImageButton>
 ```
 
+`FontImageSource` also works in `ShellContent.Icon` on iOS, macCatalyst and Android. In that Shell-specific case:
+
+- `FontSize` controls the flyout icon size
+- `FontSizeTabBar` controls the bottom tab bar icon size
+- without `FontSizeTabBar`, the tab bar icon stays at the platform default size
+
+On Windows, `FontImageSource` variable font rendering is not supported.
+
 ---
 
 ## Requirements
@@ -254,5 +309,4 @@ Variable font icons work on `ImageButton`, `Image`, and `Button` (as icon):
 
 ## License
 
-Free to use in personal and commercial projects. Source code is not provided.
-See the [LICENSE](Plugin.VariableFont/LICENSE) file for full terms.
+MIT. See [LICENSE](Plugin.VariableFont/LICENSE).

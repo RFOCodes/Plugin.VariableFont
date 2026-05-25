@@ -1,0 +1,53 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  unit-and-integration:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Restore
+        run: dotnet restore Plugin.VariableFont.slnx
+
+      - name: Run unit tests
+        run: dotnet test tests/Plugin.VariableFont.Tests.Unit/Plugin.VariableFont.Tests.Unit.csproj --no-restore
+
+      - name: Run integration tests
+        run: dotnet test tests/Plugin.VariableFont.Tests.Integration/Plugin.VariableFont.Tests.Integration.csproj --no-restore
+
+  host-build-smoke:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Restore
+        run: dotnet restore tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj
+
+      - name: Build Android host
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android --no-restore
+
+      - name: Build iOS host
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-ios --no-restore
+
+      - name: Build MacCatalyst host
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-maccatalyst --no-restore

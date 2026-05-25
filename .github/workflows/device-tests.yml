@@ -1,0 +1,194 @@
+name: device-tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  VF_APPIUM_SERVER: http://127.0.0.1:4723/
+  VF_REPO_ROOT: ${{ github.workspace }}
+  VF_ANDROID_DEVICE_NAME: Android Emulator
+  VF_ANDROID_APP_PACKAGE: com.rafacodes.plugin.variablefont.testhost
+  VF_MACCATALYST_DEVICE_NAME: Mac
+  VF_MACCATALYST_BUNDLE_ID: com.rafacodes.plugin.variablefont.testhost
+  ANDROID_HOME: /Users/runner/Library/Android/sdk
+  ANDROID_SDK_ROOT: /Users/runner/Library/Android/sdk
+
+jobs:
+  android:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Install Appium
+        run: |
+          npm install -g appium@2.11.3
+          appium driver install uiautomator2@4.2.9
+
+      - name: Restore
+        run: dotnet restore tests/Plugin.VariableFont.UITests.Android/Plugin.VariableFont.UITests.Android.csproj
+
+      - name: Publish Android host app
+        run: dotnet publish tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android -c Release
+
+      - name: Run Android UI tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          VF_APPROVE_SNAPSHOTS: ${{ vars.VF_APPROVE_SNAPSHOTS }}
+          VF_ANDROID_PLATFORM_VERSION: ${{ vars.VF_ANDROID_PLATFORM_VERSION }}
+          VF_ANDROID_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-android/publish/com.rafacodes.plugin.variablefont.testhost-Signed.apk
+        with:
+          api-level: 35
+          arch: arm64-v8a
+          profile: pixel_7_pro
+          emulator-options: -no-snapshot -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
+          disable-animations: true
+          script: |
+            appium --use-drivers=uiautomator2 --address 127.0.0.1 --port 4723 > /tmp/appium-android.log 2>&1 &
+            APPIUM_PID=$!
+            trap 'kill "$APPIUM_PID" >/dev/null 2>&1 || true' EXIT
+            dotnet test tests/Plugin.VariableFont.UITests.Android/Plugin.VariableFont.UITests.Android.csproj --no-restore
+
+  apple:
+    runs-on: macos-14
+    strategy:
+      matrix:
+        platform:
+          - ios
+          - maccatalyst
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Install Appium
+        run: |
+          npm install -g appium@2.11.3
+          appium driver install xcuitest@7.35.0
+          appium driver install mac2@2.2.2
+
+      - name: Build iOS host app
+        if: matrix.platform == 'ios'
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-ios -c Release
+
+      - name: Build MacCatalyst host app
+        if: matrix.platform == 'maccatalyst'
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-maccatalyst -c Release
+
+      - name: Restore iOS tests
+        if: matrix.platform == 'ios'
+        run: dotnet restore tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj
+
+      - name: Restore MacCatalyst tests
+        if: matrix.platform == 'maccatalyst'
+        run: dotnet restore tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj
+
+      - name: Run iOS UI tests
+        if: matrix.platform == 'ios'
+        shell: bash
+        env:
+          VF_APPROVE_SNAPSHOTS: ${{ vars.VF_APPROVE_SNAPSHOTS }}
+          VF_IOS_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
+        run: |
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import json
+          import subprocess
+
+          data = json.loads(subprocess.check_output([
+              "xcrun", "simctl", "list", "devices", "available", "-j"
+          ]))
+
+          choices = []
+          for runtime, devices in data["devices"].items():
+              if "iOS" not in runtime:
+                  continue
+              version = runtime.split("iOS-")[-1].replace("-", ".")
+              version_key = tuple(int(part) for part in version.split("."))
+              for device in devices:
+                  if device.get("isAvailable") and "iPhone" in device["name"]:
+                      choices.append((version_key, device["name"], device["udid"], version))
+
+          if not choices:
+              raise SystemExit("No available iPhone simulator found")
+
+          choices.sort(reverse=True)
+          _, name, udid, version = choices[0]
+          print(f"VF_IOS_DEVICE_NAME={name}")
+          print(f"VF_IOS_PLATFORM_VERSION={version}")
+          print(f"IOS_SIMULATOR_UDID={udid}")
+          PY
+
+          xcrun simctl boot "$IOS_SIMULATOR_UDID" || true
+          xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
+
+          appium --address 127.0.0.1 --port 4723 > /tmp/appium-ios.log 2>&1 &
+          APPIUM_PID=$!
+          trap 'kill "$APPIUM_PID" >/dev/null 2>&1 || true' EXIT
+          dotnet test tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj --no-restore
+
+      - name: Run MacCatalyst UI tests
+        if: matrix.platform == 'maccatalyst'
+        shell: bash
+        env:
+          VF_APPROVE_SNAPSHOTS: ${{ vars.VF_APPROVE_SNAPSHOTS }}
+          VF_MACCATALYST_PLATFORM_VERSION: ${{ vars.VF_MACCATALYST_PLATFORM_VERSION }}
+          VF_MACCATALYST_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
+        run: |
+          appium --address 127.0.0.1 --port 4723 > /tmp/appium-maccatalyst.log 2>&1 &
+          APPIUM_PID=$!
+          trap 'kill "$APPIUM_PID" >/dev/null 2>&1 || true' EXIT
+          dotnet test tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj --no-restore
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Appium
+        run: |
+          npm install -g appium
+          appium driver install windows
+
+      - name: Restore
+        run: dotnet restore tests/Plugin.VariableFont.UITests.Windows/Plugin.VariableFont.UITests.Windows.csproj
+
+      - name: Run Windows UI tests
+        env:
+          VF_APPIUM_SERVER: http://127.0.0.1:4723/
+          VF_REPO_ROOT: ${{ github.workspace }}
+          VF_WINDOWS_APP_ID: ${{ vars.VF_WINDOWS_APP_ID }}
+          VF_APPROVE_SNAPSHOTS: ${{ vars.VF_APPROVE_SNAPSHOTS }}
+        run: dotnet test tests/Plugin.VariableFont.UITests.Windows/Plugin.VariableFont.UITests.Windows.csproj --no-restore

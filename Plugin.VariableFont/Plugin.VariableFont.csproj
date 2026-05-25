@@ -25,7 +25,7 @@
       <Authors>Rafael Oliveira</Authors>
       <Copyright>Copyright © 2026 Rafael Oliveira</Copyright>
       <Description>A .NET MAUI plugin that brings full OpenType variable font axis control to your app. Set Weight, Width, Slant, Optical Size, and dozens of other axes directly from XAML using simple attached properties — no custom renderers required. Works consistently across Android, iOS, macOS (Mac Catalyst), and Windows with a unified cross-platform API.</Description>
-      <PackageLicenseFile>LICENSE</PackageLicenseFile>
+      <PackageLicenseExpression>MIT</PackageLicenseExpression>
       <PackageReadmeFile>README.md</PackageReadmeFile>
       <PackageProjectUrl>https://github.com/RFOCodes/Plugin.VariableFont</PackageProjectUrl>
       <RepositoryUrl>https://github.com/RFOCodes/Plugin.VariableFont</RepositoryUrl>
@@ -36,7 +36,6 @@
    </PropertyGroup>
 
    <ItemGroup>
-      <None Include="LICENSE" Pack="true" PackagePath=""/>
       <None Include="..\README.md" Pack="true" PackagePath=""/>
       <None Include="Resource\Icon\icon.png" Pack="true" PackagePath=""/>
    </ItemGroup>

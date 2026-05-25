@@ -29,6 +29,29 @@ The repository now has four layers of validation:
    - Android, iOS, MacCatalyst, Windows
    - visual snapshot compare/approve workflow
 
+## Platform limitations
+
+- Android
+  - Shell flyout, Shell title, `ShellContent.Icon`, `FontSizeTabBar` on `FontImageSource` and snapshot-based UI coverage are supported.
+
+- iOS
+  - Shell flyout, Shell title, `ShellContent.Icon`, `FontSizeTabBar` on `FontImageSource` and snapshot-based UI coverage are supported.
+
+- MacCatalyst
+  - Shell flyout, Shell title, `ShellContent.Icon`, `FontSizeTabBar` on `FontImageSource` and snapshot-based UI coverage are supported.
+  - First local execution can trigger macOS authorization prompts for launching the host app or the Appium Mac2 stack. If that happens, approve the prompt and rerun the test command.
+
+- Windows
+  - General text controls are supported through WinUI font properties (`FontWeight`, `FontStretch`, `FontStyle`).
+  - Shell chrome is not supported:
+    - Shell title
+    - flyout item fonts
+    - Shell tab bar font overrides
+    - `ShellContent.Icon` variable-font icon overrides
+    - `FontSizeTabBar` on `FontImageSource`
+  - `FontImageSource` variable-font rendering is not supported on Windows, including Shell icons. WinUI rasterizes `FontImageSource` through its own glyph pipeline and does not expose a public variable-font axis hook.
+  - Because of these OS limitations, the Windows UI test suite skips Shell/flyout/tab bar snapshot assertions instead of treating them as regressions.
+
 ## Local commands
 
 ### Unit
@@ -74,6 +97,11 @@ Required environment variables depend on the target platform:
 - iOS: optional `VF_IOS_APP`, `VF_IOS_DEVICE_NAME`, `VF_IOS_PLATFORM_VERSION`
 - MacCatalyst: optional `VF_MACCATALYST_APP`, `VF_MACCATALYST_BUNDLE_ID`, `VF_MACCATALYST_DEVICE_NAME`, `VF_MACCATALYST_PLATFORM_VERSION`
 - Windows: `VF_WINDOWS_APP_ID`
+
+Additional environment required for Android Appium sessions:
+
+- `ANDROID_HOME`
+- `ANDROID_SDK_ROOT`
 
 If the app path environment variable is omitted, the UI tests try the default `TestHost` output paths in this order:
 
