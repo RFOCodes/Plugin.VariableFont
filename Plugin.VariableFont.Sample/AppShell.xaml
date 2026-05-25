@@ -10,119 +10,90 @@
     vf:VariableFont.FontFamily="Bitcount"
     vf:VariableFont.FontSize="30"
     vf:VariableFont.Weight="500">
-
-    <Shell.Resources>
-        <Style x:Key="BaseStyle"
-               TargetType="Element">
-            <Setter Property="Shell.ForegroundColor"
-                    Value="White" />
-            <Setter Property="Shell.TitleColor"
-                    Value="White" />
-            <Setter Property="Shell.DisabledColor"
-                    Value="#B4FFFFFF" />
-            <Setter Property="Shell.UnselectedColor"
-                    Value="#95FFFFFF" />
-        </Style>
-        <Style TargetType="ShellItem"
-               BasedOn="{StaticResource BaseStyle}" />
-        <Style x:Key="DomesticShell"
-               TargetType="Element"
-               BasedOn="{StaticResource BaseStyle}">
-            <Setter Property="Shell.BackgroundColor"
-                    Value="#C4D1FE" />
-            <Setter Property="Shell.TabBarTitleColor" Value="Purple"/>
-            <Setter Property="Shell.ForegroundColor" Value="Green"/>
-            <Setter Property="Shell.UnselectedColor" Value="Indigo"/>
-        </Style>
-        <Style x:Key="MonkeysShell"
-               TargetType="Element"
-               BasedOn="{StaticResource BaseStyle}">
-            <Setter Property="Shell.BackgroundColor"
-                    Value="#689F39" />
-            <Setter Property="Shell.TabBarTitleColor" Value="Yellow"/>
-            <Setter Property="Shell.TabBarUnselectedColor" Value="LightGreen"/>
-        </Style>
-        <Style x:Key="ElephantsShell"
-               TargetType="Element"
-               BasedOn="{StaticResource BaseStyle}">
-            <Setter Property="Shell.BackgroundColor"
-                    Value="#ED3B3B" />
-            <Setter Property="Shell.TabBarTitleColor" Value="Yellow"/>
-            <Setter Property="Shell.TabBarUnselectedColor" Value="LightPink"/>
-        </Style>
-        <Style x:Key="BearsShell"
-               TargetType="Element"
-               BasedOn="{StaticResource BaseStyle}">
-            <Setter Property="Shell.BackgroundColor"
-                    Value="#546DFE" />
-            <Setter Property="Shell.TabBarTitleColor" Value="Yellow"/>
-            <Setter Property="Shell.TabBarUnselectedColor" Value="LightBlue"/>
-        </Style>
-        <Style x:Key="AboutShell"
-               TargetType="Element"
-               BasedOn="{StaticResource BaseStyle}">
-            <Setter Property="Shell.BackgroundColor"
-                    Value="#96d1ff" />
-        </Style>
-    </Shell.Resources>
     
     <FlyoutItem Route="animals"
                 FlyoutDisplayOptions="AsMultipleItems">
         <Tab Title="Domestic"
              Route="domestic"
-             Icon="paw.png"
              vf:VariableFont.FontFamily="Nabla"
              vf:VariableFont.FontSize="35"
              vf:VariableFont.FontSizeTabBar="10">
+            <Tab.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xe91d;"
+                                 Size="24"/>
+            </Tab.Icon>
             <ShellContent Route="cats"
-                          Style="{StaticResource DomesticShell}"
                           Title="Cats"
-                          Icon="cat.png"
                           ContentTemplate="{DataTemplate views:MainPage}"
                           vf:VariableFont.FontFamily="Danfo"
                           vf:VariableFont.FontSize="15"
-                          vf:VariableFont.Weight="300"/>
+                          vf:VariableFont.Weight="300">
+                <ShellContent.Icon>
+                    <FontImageSource FontFamily="MaterialSymbols"
+                                     Glyph="&#xe799;"
+                                     Size="24"/>
+                </ShellContent.Icon>
+            </ShellContent>
             <ShellContent Route="dogs"
-                          Style="{StaticResource DomesticShell}"
                           Title="Dogs"
-                          Icon="dog.png"
                           ContentTemplate="{DataTemplate views:MainPage}"
                           vf:VariableFont.FontFamily="Doto"
                           vf:VariableFont.FontSize="15"
                           vf:VariableFont.Roundness="0"
-                          vf:VariableFont.Weight="900"/>
+                          vf:VariableFont.Weight="900">
+                <ShellContent.Icon>
+                    <FontImageSource FontFamily="MaterialSymbols"
+                                     Glyph="&#xefb1;"
+                                     Size="24"/>
+                </ShellContent.Icon>
+            </ShellContent>
         </Tab>
 
         <ShellContent Route="monkeys"
-                      Style="{StaticResource MonkeysShell}"
                       Title="Monkeys"
-                      Icon="monkey.png"
                       ContentTemplate="{DataTemplate views:MainPage}"
                       vf:VariableFont.FontFamily="Sixtyfour"
-                      vf:VariableFont.FontSize="40"
-                      vf:VariableFont.FontSizeTabBar="8"
-                      vf:VariableFont.Weight="700"/>
+                      vf:VariableFont.FontSize="10"
+                      vf:VariableFont.Weight="700">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xf0fd;"
+                                 Size="24"
+                                 vf:VariableFont.Fill="True"
+                                 vf:VariableFont.FontSizeTabBar="8"/>
+            </ShellContent.Icon>
+        </ShellContent>
         <ShellContent Route="elephants"
-                      Style="{StaticResource ElephantsShell}"
                       Title="Elephants"
-                      Icon="elephant.png"
                       ContentTemplate="{DataTemplate views:MainPage}"
                       vf:VariableFont.FontFamily="ShantellSans"
                       vf:VariableFont.FontSizeTabBar="10"
                       vf:VariableFont.FontSize="35"
-                      vf:VariableFont.Weight="400"/>
+                      vf:VariableFont.Weight="400">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xf555;"
+                                 Size="24"
+                                 vf:VariableFont.Fill="True"/>
+            </ShellContent.Icon>
+        </ShellContent>
         <ShellContent Route="bears"
-                      Style="{StaticResource BearsShell}"
                       Title="Bears"
-                      Icon="bear.png"
                       ContentTemplate="{DataTemplate views:MainPage}"
                       vf:VariableFont.FontFamily="Honk"
                       vf:VariableFont.FontSize="45"
-                      vf:VariableFont.Weight="100"/>
+                      vf:VariableFont.Weight="100">
+            <ShellContent.Icon>
+                <FontImageSource FontFamily="MaterialSymbols"
+                                 Glyph="&#xe00b;"
+                                 Size="24"
+                                 vf:VariableFont.Fill="False"/>
+            </ShellContent.Icon>
+        </ShellContent>
     </FlyoutItem>
 
     <ShellContent Route="about"
-                  Style="{StaticResource AboutShell}"
                   Title="About"
                   Icon="info.png"
                   ContentTemplate="{DataTemplate views:MainPage}"
