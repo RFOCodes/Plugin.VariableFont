@@ -43,7 +43,7 @@
    <ItemGroup>
       <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.0" Condition="$(TargetFramework.StartsWith('net10.0'))"/>
       <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.0" Condition="$(TargetFramework.StartsWith('net9.0'))"/>
-      <PackageReference Include="Microsoft.Maui.Controls" Version="8.0.0" Condition="$(TargetFramework.StartsWith('net8.0'))"/>
+      <PackageReference Include="Microsoft.Maui.Controls" Version="8.0.3" Condition="$(TargetFramework.StartsWith('net8.0'))"/>
    </ItemGroup>
    
    <ItemGroup>

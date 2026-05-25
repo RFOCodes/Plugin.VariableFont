@@ -46,8 +46,28 @@ jobs:
       - name: Build Android host
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android --no-restore
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Pin .NET SDK 8 for Apple builds
+        shell: bash
+        run: |
+          SDK_VERSION=$(dotnet --list-sdks | awk '/^8\./ { print $1 }' | tail -n1)
+          cat > global.json <<EOF
+          {
+            "sdk": {
+              "version": "$SDK_VERSION",
+              "rollForward": "disable"
+            }
+          }
+          EOF
+
+      - name: Install MAUI workloads for .NET 8
+        run: dotnet workload install maui
+
       - name: Build iOS host
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-ios --no-restore
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-ios -p:BuildNet8=true
 
       - name: Build MacCatalyst host
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-maccatalyst --no-restore
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -p:BuildNet8=true

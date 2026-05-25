@@ -90,11 +90,31 @@ jobs:
       - name: Build Android host
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android --no-restore
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Pin .NET SDK 8 for Apple builds
+        shell: bash
+        run: |
+          SDK_VERSION=$(dotnet --list-sdks | awk '/^8\./ { print $1 }' | tail -n1)
+          cat > global.json <<EOF
+          {
+            "sdk": {
+              "version": "$SDK_VERSION",
+              "rollForward": "disable"
+            }
+          }
+          EOF
+
+      - name: Install MAUI workloads for .NET 8
+        run: dotnet workload install maui
+
       - name: Build iOS host
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-ios --no-restore
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-ios -p:BuildNet8=true
 
       - name: Build MacCatalyst host
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-maccatalyst --no-restore
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -p:BuildNet8=true
 
   android-ui:
     needs: host-build-smoke
@@ -104,7 +124,20 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 8.0.x
+
+      - name: Pin .NET SDK 8
+        shell: bash
+        run: |
+          SDK_VERSION=$(dotnet --list-sdks | awk '/^8\./ { print $1 }' | tail -n1)
+          cat > global.json <<EOF
+          {
+            "sdk": {
+              "version": "$SDK_VERSION",
+              "rollForward": "disable"
+            }
+          }
+          EOF
 
       - uses: actions/setup-node@v4
         with:
@@ -163,7 +196,7 @@ jobs:
           appium driver install xcuitest@7.35.0
 
       - name: Build iOS host app
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-ios -c Release
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-ios -c Release -p:BuildNet8=true
 
       - name: Restore iOS UI tests
         run: dotnet restore tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj
@@ -210,7 +243,7 @@ jobs:
 
       - name: Run iOS UI tests
         env:
-          VF_IOS_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net9.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
+          VF_IOS_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net8.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
         shell: bash
         run: |
           appium --address 127.0.0.1 --port 4723 > /tmp/appium-ios.log 2>&1 &
@@ -226,7 +259,20 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 8.0.x
+
+      - name: Pin .NET SDK 8
+        shell: bash
+        run: |
+          SDK_VERSION=$(dotnet --list-sdks | awk '/^8\./ { print $1 }' | tail -n1)
+          cat > global.json <<EOF
+          {
+            "sdk": {
+              "version": "$SDK_VERSION",
+              "rollForward": "disable"
+            }
+          }
+          EOF
 
       - uses: actions/setup-node@v4
         with:
@@ -241,14 +287,14 @@ jobs:
           appium driver install mac2@2.2.2
 
       - name: Build MacCatalyst host app
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net9.0-maccatalyst -c Release
+        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -c Release -p:BuildNet8=true
 
       - name: Restore MacCatalyst UI tests
         run: dotnet restore tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj
 
       - name: Run MacCatalyst UI tests
         env:
-          VF_MACCATALYST_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net9.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
+          VF_MACCATALYST_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net8.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
         shell: bash
         run: |
           appium --address 127.0.0.1 --port 4723 > /tmp/appium-maccatalyst.log 2>&1 &
