@@ -342,4 +342,6 @@ On Windows, `FontImageSource` variable font rendering is not supported.
 
 ## License
 
-MIT. See [LICENSE](Plugin.VariableFont/LICENSE).
+MIT. See [LICENSE](LICENSE).
+
+The fonts bundled with the sample app and UI tests are third-party works under their own licenses (SIL OFL 1.1 and Apache 2.0) and are not part of the NuGet package. See [Plugin.VariableFont.Sample/Resources/FontLicenses](Plugin.VariableFont.Sample/Resources/FontLicenses/README.md).
