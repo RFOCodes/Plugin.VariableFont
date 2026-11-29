@@ -73,6 +73,9 @@ jobs:
 
   host-build-smoke:
     needs: unit-and-integration
+    # validate-version only runs for tags; without explicit conditions every job below would be
+    # skipped on branch and manual runs.
+    if: ${{ !cancelled() && needs.unit-and-integration.result == 'success' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -118,6 +121,7 @@ jobs:
 
   android-ui:
     needs: host-build-smoke
+    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' }}
     # The Android emulator needs hardware acceleration (KVM), which the macOS arm64 runners do not provide.
     runs-on: ubuntu-latest
     env:
@@ -192,6 +196,7 @@ jobs:
 
   ios-ui:
     needs: host-build-smoke
+    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -284,6 +289,7 @@ jobs:
 
   maccatalyst-ui:
     needs: host-build-smoke
+    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -350,6 +356,7 @@ jobs:
       - android-ui
       - ios-ui
       - maccatalyst-ui
+    if: ${{ !cancelled() && needs.unit-and-integration.result == 'success' && needs.host-build-smoke.result == 'success' && needs.android-ui.result == 'success' && needs.ios-ui.result == 'success' && needs.maccatalyst-ui.result == 'success' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
