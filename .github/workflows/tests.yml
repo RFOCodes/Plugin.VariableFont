@@ -8,7 +8,7 @@ on:
 
 jobs:
   unit-and-integration:
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +29,7 @@ jobs:
         run: dotnet test tests/Plugin.VariableFont.Tests.Integration/Plugin.VariableFont.Tests.Integration.csproj --no-restore
 
   host-build-smoke:
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
