@@ -51,7 +51,7 @@ jobs:
   unit-and-integration:
     needs: validate-version
     if: always() && (needs.validate-version.result == 'success' || needs.validate-version.result == 'skipped')
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -73,7 +73,7 @@ jobs:
 
   host-build-smoke:
     needs: unit-and-integration
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -118,7 +118,7 @@ jobs:
 
   android-ui:
     needs: host-build-smoke
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -175,7 +175,7 @@ jobs:
 
   ios-ui:
     needs: host-build-smoke
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -253,7 +253,7 @@ jobs:
 
   maccatalyst-ui:
     needs: host-build-smoke
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -309,7 +309,7 @@ jobs:
       - android-ui
       - ios-ui
       - maccatalyst-ui
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
