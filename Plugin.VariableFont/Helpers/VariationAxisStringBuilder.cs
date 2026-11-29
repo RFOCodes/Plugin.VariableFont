@@ -36,29 +36,50 @@ public static class VariationAxisStringBuilder
       return string.Join(", ", parts);
    }
 
+   // Weight/Width are object-typed attached properties: from C# or bindings they can arrive as any
+   // numeric type (an Animation callback yields double) or as a string alias ("Bold", "Semi-Condensed").
    public static float? ResolveWeight(object? raw) => raw switch
    {
+      null => null,
       FontWeight weight => FontWeightConverter.ToFloat(weight),
-      float number => number,
-      int integer => integer,
-      string text when float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) => parsed,
-      _ => null
+      string text => ConvertString(new FontWeightConverter(), text),
+      _ => ToNullableSingle(raw)
    };
 
    public static float? ResolveWidth(object? raw) => raw switch
    {
+      null => null,
       FontWidth width => FontWidthConverter.ToFloat(width),
-      float number => number,
-      int integer => integer,
-      string text when float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) => parsed,
-      _ => null
+      string text => ConvertString(new FontWidthConverter(), text),
+      _ => ToNullableSingle(raw)
    };
 
-   public static float? ToNullableSingle(object? value) => value switch
+   public static float? ToNullableSingle(object? value)
    {
-      float number => number,
-      int integer => integer,
-      double real => (float)real,
-      _ => null
-   };
+      float? result = value switch
+      {
+         float number => number,
+         int integer => integer,
+         double real => (float)real,
+         long integer => integer,
+         short integer => integer,
+         byte integer => integer,
+         decimal real => (float)real,
+         _ => null
+      };
+
+      return result is { } f && float.IsFinite(f) ? f : null;
+   }
+
+   private static float? ConvertString(System.ComponentModel.TypeConverter converter, string text)
+   {
+      try
+      {
+         return converter.ConvertFrom(null, CultureInfo.InvariantCulture, text) is float f && float.IsFinite(f) ? f : null;
+      }
+      catch (InvalidOperationException)
+      {
+         return null;
+      }
+   }
 }

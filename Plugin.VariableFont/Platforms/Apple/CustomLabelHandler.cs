@@ -18,7 +18,7 @@ public static partial class CustomLabelHandler
 
    public static void Settings()
    {
-      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("VariableFontSettings", (handler, view) =>
+      static void Mapped(ILabelHandler handler, ILabel view)
       {
          if (view is not Label label)
             return;
@@ -26,37 +26,22 @@ public static partial class CustomLabelHandler
          if (!VariableFont.HasAnyProperty(label) && !VariableFont.HasAnySpanProperty(label))
             return;
 
-         if (label.FormattedText is not null)
-         {
-            ApplyToView(handler, label);
+         // For FormattedText, validation is done per-span inside ApplyToSpan.
+         if (label.FormattedText is null && !FontFamilyValidator.Validate(FontHelper.FontFamily(label)))
             return;
-         }
-
-         var labelFontFamily = FontHelper.FontFamily(label);
-         if (string.IsNullOrEmpty(labelFontFamily)) return;
-         var ctFont = CTFont.GetCTFont(labelFontFamily, 16);
-         if (ctFont == null)
-         {
-            System.Diagnostics.Debug.WriteLine($"[VariableFont] WARNING: '{labelFontFamily}' could not be loaded.");
-            return;
-         }
-
-         var axes = ctFont.GetVariationAxes();
-
-         if (axes?.Length == 0)
-         {
-            System.Diagnostics.Debug.WriteLine(
-               $"[VariableFont] WARNING: '{labelFontFamily}' is not a variable font. VariableFont properties will be ignored.");
-            return;
-         }
 
          ApplyToView(handler, label);
+      }
 
-      });
+      // "Font" re-applies after MAUI resets the UIFont on a runtime font change. Text rebuilds are
+      // handled by LabelTextHook (see there why the "Text"/"FormattedText" keys cannot be used).
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("VariableFontSettings", Mapped);
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("Font", Mapped);
    }
 
    public static void ApplyToView(ILabelHandler handler, Label label)
    {
+      LabelTextHook.Ensure(label);
       if (label.FormattedText is null)
          ApplyToLabel(handler, label);
       else

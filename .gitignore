@@ -12,3 +12,6 @@ nupkg/
 
 # UI test artifacts (generated snapshots)
 tests/artifacts/
+
+# Local tool settings
+.claude/

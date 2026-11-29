@@ -59,27 +59,15 @@ public static class GlyphHelper
             (imageSize.Width - textSize.Width) / 2,
             (imageSize.Height - textSize.Height) / 2);
 
-        nsGlyph.DrawString(point, attributes);
-
-        var attributed = new NSAttributedString(nsGlyph, attributes);
-
-        return renderer.CreateImage(context =>
-        {
-            nsGlyph.DrawString(point, attributes);
-        });
+        return renderer.CreateImage(_ => nsGlyph.DrawString(point, attributes));
     }
 
+    // Same resolution as every other control (CTFont.GetUIFont), instead of a loose substring match
+    // over every installed face, which could pick an unrelated font whose name contains the alias.
     private static string? ResolvePostScriptName(string? alias)
     {
-        if (alias is null) return null;
-
-        foreach (var family in UIFont.FamilyNames)
-            foreach (var name in UIFont.FontNamesForFamilyName(family))
-                if (name.Contains(alias, StringComparison.OrdinalIgnoreCase) ||
-                    alias.Contains(name, StringComparison.OrdinalIgnoreCase))
-                    return name;
-
-        return alias;
+        if (string.IsNullOrEmpty(alias)) return null;
+        return CTFont.GetUIFont(alias, 16)?.Name ?? alias;
     }
 }
 #endif

@@ -38,7 +38,9 @@ public sealed class VariationAxisStringBuilderTests
    {
       Assert.Equal(700f, VariationAxisStringBuilder.ResolveWeight(FontWeight.Bold));
       Assert.Equal(500f, VariationAxisStringBuilder.ResolveWeight("500"));
-      Assert.Null(VariationAxisStringBuilder.ResolveWeight("bold"));
+      // Aliases set from C# resolve the same way as in XAML (FontWeightConverter).
+      Assert.Equal(700f, VariationAxisStringBuilder.ResolveWeight("bold"));
+      Assert.Null(VariationAxisStringBuilder.ResolveWeight("not-a-weight"));
    }
 
    [Fact]

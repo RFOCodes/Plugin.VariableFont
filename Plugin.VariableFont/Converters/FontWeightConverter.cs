@@ -11,7 +11,7 @@ public class FontWeightConverter : TypeConverter
    private const float MaxValue = 1000f;
    
    public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-      => sourceType == typeof(string) || sourceType == typeof(float) || sourceType == typeof(FontWeight);
+      => sourceType == typeof(string) || sourceType == typeof(float) || sourceType == typeof(double) || sourceType == typeof(int) || sourceType == typeof(FontWeight);
 
    public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
    {
@@ -28,6 +28,12 @@ public class FontWeightConverter : TypeConverter
       {
          Validate(f);
          return f;
+      }
+
+      if (value is double d)
+      {
+         Validate((float)d);
+         return (float)d;
       }
 
       if (value is string str)
@@ -59,7 +65,7 @@ public class FontWeightConverter : TypeConverter
 
    private void Validate(float value)
    {
-      if (value is < MinValue or > MaxValue)
+      if (float.IsNaN(value) || value is < MinValue or > MaxValue)
          throw new InvalidOperationException($"FontWeight must be between {MinValue} and {MaxValue}, got {value}.");
    }
 

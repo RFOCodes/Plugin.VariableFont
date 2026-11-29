@@ -22,7 +22,7 @@ public static partial class CustomFontImageSourceHandler
 
       var image = GlyphHelper.RenderVariableGlyph(
          glyph:      source.Glyph,
-         fontFamily: source.FontFamily,
+         fontFamily: Helpers.FontHelper.FontFamily(source),
          color:      source.Color?.ToPlatform() ?? DefaultIconColor(),
          scale:      UIKit.UIScreen.MainScreen.Scale,
          source:     source,
@@ -43,7 +43,7 @@ public static partial class CustomFontImageSourceHandler
       {
          if (view.Source is not FontImageSource source) return;
          if (!VariableFont.HasAnyProperty(source)) return;
-         if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
+         if (!Helpers.FontFamilyValidator.Validate(Helpers.FontHelper.FontFamily(source))) return;
          ApplyImageButton(handler, (ImageButton)view);
       });
 
@@ -54,7 +54,7 @@ public static partial class CustomFontImageSourceHandler
             if (view is not Image image) return;
             if (image.Source is not FontImageSource source) return;
             if (!VariableFont.HasAnyProperty(source)) return;
-            if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
+            if (!Helpers.FontFamilyValidator.Validate(Helpers.FontHelper.FontFamily(source))) return;
             ApplyImage(handler, image);
          });
 
@@ -65,7 +65,7 @@ public static partial class CustomFontImageSourceHandler
             if (view is not Microsoft.Maui.Controls.Button button) return;
             if (button.ImageSource is not FontImageSource source) return;
             if (!VariableFont.HasAnyProperty(source)) return;
-            if (!Helpers.FontFamilyValidator.Validate(source.FontFamily)) return;
+            if (!Helpers.FontFamilyValidator.Validate(Helpers.FontHelper.FontFamily(source))) return;
             ApplyButton(handler, button);
          });
    }

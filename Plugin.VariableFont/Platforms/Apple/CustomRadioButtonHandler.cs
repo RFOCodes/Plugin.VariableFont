@@ -9,21 +9,24 @@ public static partial class CustomRadioButtonHandler
 {
    public static void Settings()
    {
-      Microsoft.Maui.Handlers.RadioButtonHandler.Mapper.AppendToMapping("VariableRadioButtonSettings",
-         (handler, view) =>
-         {
-            if (view is not RadioButton radioButton)
-               return;
+      static void Mapped(IRadioButtonHandler handler, IRadioButton view)
+      {
+         if (view is not RadioButton radioButton)
+            return;
 
-            if (!VariableFont.HasAnyProperty(radioButton))
-               return;
+         if (!VariableFont.HasAnyProperty(radioButton))
+            return;
 
-            var fontFamily = Helpers.FontHelper.FontFamily(radioButton);
-            if (!Helpers.FontFamilyValidator.Validate(fontFamily))
-               return;
+         var fontFamily = Helpers.FontHelper.FontFamily(radioButton);
+         if (!Helpers.FontFamilyValidator.Validate(fontFamily))
+            return;
 
-            Apply(handler, radioButton);
-         });
+         Apply(handler, radioButton);
+      }
+
+      // "Font" re-applies after MAUI resets the font on a runtime FontSize/FontAttributes change.
+      Microsoft.Maui.Handlers.RadioButtonHandler.Mapper.AppendToMapping("VariableRadioButtonSettings", Mapped);
+      Microsoft.Maui.Handlers.RadioButtonHandler.Mapper.AppendToMapping("Font", Mapped);
    }
 
    public static void Apply(IRadioButtonHandler handler, RadioButton radioButton)

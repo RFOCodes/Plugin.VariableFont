@@ -20,6 +20,7 @@ public static partial class CustomLabelHandler
 
    public static void ApplyToView(ILabelHandler handler, Label label)
    {
+      Helpers.LabelTextHook.Ensure(label);
       if (handler.PlatformView is not TextBlock tb) return;
       var ctx = handler.MauiContext;
 

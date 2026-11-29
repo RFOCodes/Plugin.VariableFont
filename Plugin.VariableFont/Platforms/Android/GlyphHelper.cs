@@ -8,7 +8,7 @@ public static class GlyphHelper
 {
    public static Android.Graphics.Bitmap RenderVariableGlyph(
       string glyph,
-      string fontFamily,
+      string? fontFamily,
       Android.Graphics.Color color,
       float density,
       FontImageSource source,
@@ -36,12 +36,17 @@ public static class GlyphHelper
 
       var effectiveFontFamily = Helpers.FontHelper.FontFamily(source) ?? fontFamily;
 
-      var assetManager = Android.App.Application.Context.Assets!;
-      var assetName = FontAssetResolver.GetAssetName(effectiveFontFamily) ?? effectiveFontFamily;
-      var variation = BuildVariationStringHelper<FontImageSource>.Build(source, effectiveFontFamily);
+      // Without a font family there is nothing to vary: draw with the default typeface instead of
+      // passing a null asset name down to the cache.
+      if (!string.IsNullOrEmpty(effectiveFontFamily))
+      {
+         var assetManager = Android.App.Application.Context.Assets!;
+         var assetName = FontAssetResolver.GetAssetName(effectiveFontFamily) ?? effectiveFontFamily;
+         var variation = BuildVariationStringHelper<FontImageSource>.Build(source, effectiveFontFamily);
+         paint.SetTypeface(TypefaceCache.Get(assetManager, assetName, variation));
+      }
 
-      var typeface = TypefaceCache.Get(assetManager, assetName, variation);
-      paint.SetTypeface(typeface);
+      glyph ??= string.Empty;
 
       var bounds = new Android.Graphics.Rect();
       paint.GetTextBounds(glyph, 0, glyph.Length, bounds);

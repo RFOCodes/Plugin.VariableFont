@@ -10,7 +10,7 @@ public class FontWidthConverter : TypeConverter
    private const float MaxValue = 200f;
    
    public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-      => sourceType == typeof(string) || sourceType == typeof(float) || sourceType == typeof(FontWidth);
+      => sourceType == typeof(string) || sourceType == typeof(float) || sourceType == typeof(double) || sourceType == typeof(int) || sourceType == typeof(FontWidth);
 
    public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
    {
@@ -27,6 +27,12 @@ public class FontWidthConverter : TypeConverter
       {
          Validate(f);
          return f;
+      }
+
+      if (value is double d)
+      {
+         Validate((float)d);
+         return (float)d;
       }
 
       if (value is string str)
@@ -58,7 +64,7 @@ public class FontWidthConverter : TypeConverter
 
    private void Validate(float value)
    {
-      if (value is < MinValue or > MaxValue)
+      if (float.IsNaN(value) || value is < MinValue or > MaxValue)
          throw new InvalidOperationException($"FontWidth must be between {MinValue} and {MaxValue}, got {value}.");
    }
 
