@@ -1290,7 +1290,8 @@ public static class VariableFont
 
    private static void Validade(float value, string propertyName, float min, float max, float step, float valueDefault)
    {
-      if (value < min || value > max)
+      // NaN fails every comparison, so it must be rejected explicitly.
+      if (float.IsNaN(value) || value < min || value > max)
          throw new ArgumentOutOfRangeException(
             propertyName,
             $"""

@@ -128,24 +128,8 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       _ => WUTFontStretch.UltraExpanded          // 200
    };
 
-   private static float? ResolveWeight(T source) => VariableFont.GetWeight(source) switch
-   {
-      FontWeight fw => FontWeightConverter.ToFloat(fw),
-      float f => f,
-      int i => i,
-      double d => (float)d,
-      string s => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : null,
-      _ => null
-   };
+   private static float? ResolveWeight(T source) => VariationAxisStringBuilder.ResolveWeight(VariableFont.GetWeight(source));
 
-   private static float? ResolveWidth(T source) => VariableFont.GetWidth(source) switch
-   {
-      FontWidth fw => FontWidthConverter.ToFloat(fw),
-      float f => f,
-      int i => i,
-      double d => (float)d,
-      string s => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : null,
-      _ => null
-   };
+   private static float? ResolveWidth(T source) => VariationAxisStringBuilder.ResolveWidth(VariableFont.GetWidth(source));
 }
 #endif

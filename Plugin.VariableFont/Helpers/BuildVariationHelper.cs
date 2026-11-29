@@ -253,58 +253,10 @@ public static class BuildVariationHelper<T> where T: BindableObject
             (s => ToFloat(VariableFont.GetYear(s)), nameof(VariableFont.YearProperty).Replace("Property", "")),
       };
 
-   private static float? ResolveWidth(T source)
-   {
-      var raw = VariableFont.GetWidth(source);
-      return raw switch
-      {
-         FontWidth fw => FontWidthConverter.ToFloat(fw),
-         float f => f,
-         int i => (float)i,
-         string s => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : null,
-         null => null,
-         _ => null
-      };
-   }
-   
-   private static float? ResolveWeight(T source)
-   {
-      var raw = VariableFont.GetWeight(source);
-      return raw switch
-      {
-         FontWeight fw => FontWeightConverter.ToFloat(fw),
-         float f => f,
-         int i => (float)i,
-         string s => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var p) ? p : null,
-         null => null,
-         _ => null
-      };
-   }
+   private static float? ResolveWidth(T source) => VariationAxisStringBuilder.ResolveWidth(VariableFont.GetWidth(source));
 
-   private static float? ResolveOpticalSize(T source)
-   {
-      var size = VariableFont.GetOpticalSize(source);
-      
-      size ??= source switch
-      {
-         Label { FormattedText: null } label => (int)label.FontSize,
-         Label label => (int)label.FontSize,
-         Span span => (int)span.FontSize,
-         RadioButton rb => (int)rb.FontSize,
-         Button button => (int)button.FontSize,
-         Entry entry => (int)entry.FontSize,
-         FontImageSource fs => (int)fs.Size,
-         _ => null
-      };
-      return ToFloat(size);
-   }
+   private static float? ResolveWeight(T source) => VariationAxisStringBuilder.ResolveWeight(VariableFont.GetWeight(source));
 
-   private static float? ToFloat(object? value) => value switch
-   {
-      float f => f,
-      int i => (float)i,
-      double d => (float)d,
-      _ => null
-   };
+   private static float? ToFloat(object? value) => VariationAxisStringBuilder.ToNullableSingle(value);
 }
 #endif

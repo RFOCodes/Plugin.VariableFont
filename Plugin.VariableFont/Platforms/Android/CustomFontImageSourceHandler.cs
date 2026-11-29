@@ -63,6 +63,7 @@ public static partial class CustomFontImageSourceHandler
    public static void ApplyImageButton(IImageButtonHandler handler, ImageButton button)
    {
       if (button.Source is not FontImageSource source) return;
+      if (string.IsNullOrEmpty(source.Glyph)) return;
       var context = handler.PlatformView.Context;
       if (context is null) return;
 
@@ -75,6 +76,7 @@ public static partial class CustomFontImageSourceHandler
    public static void ApplyButton(IButtonHandler handler, Microsoft.Maui.Controls.Button button)
    {
       if (button.ImageSource is not FontImageSource source) return;
+      if (string.IsNullOrEmpty(source.Glyph)) return;
       var context = handler.PlatformView.Context;
       if (context is null) return;
 
@@ -99,6 +101,7 @@ public static partial class CustomFontImageSourceHandler
    public static void ApplyImage(IImageHandler handler, Image image)
    {
       if (image.Source is not FontImageSource source) return;
+      if (string.IsNullOrEmpty(source.Glyph)) return;
       var context = handler.PlatformView.Context;
       if (context is null) return;
 

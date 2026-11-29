@@ -317,7 +317,7 @@ jobs:
         with:
           dotnet-version: |
             10.0.x
-            8.0.421
+            8.0.428
 
       - name: Install .NET 10 MAUI workloads
         run: dotnet workload install maui

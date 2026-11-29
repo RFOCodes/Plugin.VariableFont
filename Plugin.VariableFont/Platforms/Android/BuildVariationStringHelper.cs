@@ -5,7 +5,9 @@ public static class BuildVariationStringHelper<T> where T : BindableObject
 {
    public static string Build(T source, string? fallbackFontFamily = null)
    {
-      return VariationAxisStringBuilder.Build(
+      // Snap each float axis to its declared step so near-identical animation frames share one
+      // TypefaceCache key (int and bool axes are already discrete).
+      return VariationAxisStringBuilder.Build(Quantize(
       [
          new("wght", VariationAxisStringBuilder.ResolveWeight(VariableFont.GetWeight(source))),
          new("wdth", VariationAxisStringBuilder.ResolveWidth(VariableFont.GetWidth(source))),
@@ -59,7 +61,15 @@ public static class BuildVariationStringHelper<T> where T : BindableObject
          new("YPN2", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetVerticalPositionOfPaint2(source))),
          new("VOLM", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetVolume(source))),
          new("YEAR", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetYear(source)))
-      ]);
+      ]));
+   }
+
+   private static IEnumerable<KeyValuePair<string, object?>> Quantize(KeyValuePair<string, object?>[] axes)
+   {
+      foreach (var axis in axes)
+         yield return axis.Value is float f
+            ? new KeyValuePair<string, object?>(axis.Key, AxisInfo.Quantize(axis.Key, f))
+            : axis;
    }
 }
 #endif

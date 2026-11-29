@@ -6,7 +6,7 @@ PROJECT="Plugin.VariableFont/Plugin.VariableFont.csproj"
 OUTPUT="$(pwd)/Plugin.VariableFont/bin/Release"
 VERSION=$(grep -m1 '<Version>' "$PROJECT" | sed 's/.*<Version>\(.*\)<\/Version>.*/\1/' | tr -d '[:space:]')
 NUPKG="$OUTPUT/Plugin.VariableFont.$VERSION.nupkg"
-SDK8_VERSION="8.0.421"
+SDK8_VERSION="8.0.428"
 
 echo "==> Building Plugin.VariableFont v$VERSION"
 

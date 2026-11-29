@@ -16,39 +16,47 @@ public class ValidateVariableFontsTask : Task
     [Required]
     public ITaskItem[] XamlFiles { get; set; }
 
+    // vf:VariableFont.FontFamily wins over the control's own FontFamily, as at runtime.
+    private static readonly Regex VfFontFamilyRegex = new(@"\w+:VariableFont\.FontFamily\s*=\s*""([^""]+)""");
+    private static readonly Regex FontFamilyRegex = new(@"(?<![\w.:])FontFamily\s*=\s*""([^""]+)""");
+    private static readonly Regex VfPropertyRegex = new(@"\w+:VariableFont\.(\w+)\s*=");
+
     public override bool Execute()
     {
-        // Mapeia TODOS os nomes possíveis -> axes
-        // Ex: "OpenSans-Regular" -> [], "OpenSans" -> [] (alias)
-        var fontAxes = new Dictionary<string, List<string>>(System.StringComparer.OrdinalIgnoreCase);
-        
+        // Every name a font can be referenced by → its axes.
+        // e.g. "OpenSans-Regular" → [], "OpenSans" (alias) → []
+        var fontAxes = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var font in MauiFonts)
         {
             var path = font.ItemSpec;
-            
+
             if (!File.Exists(path)) continue;
 
-            var axes = FontVariableAxisReader.GetAxes(path);
+            List<string> axes;
+            try
+            {
+                axes = FontVariableAxisReader.GetAxes(path);
+            }
+            catch (Exception e)
+            {
+                // A font the reader cannot parse must never break the consumer's build.
+                Log.LogMessage(MessageImportance.Low, $"[VF] Could not read axes from '{path}': {e.Message}");
+                continue;
+            }
 
-            // Nome do arquivo sem extensão (ex: "OpenSans-Regular")
-            var fileName = Path.GetFileNameWithoutExtension(path);
-            fontAxes[fileName] = axes;
+            fontAxes[Path.GetFileNameWithoutExtension(path)] = axes;
 
-            // Alias definido no csproj (ex: Alias="OpenSans")
             var alias = font.GetMetadata("Alias");
             if (!string.IsNullOrWhiteSpace(alias))
                 fontAxes[alias] = axes;
 
-            // Link metadata (outro jeito que o MAUI usa)
             var link = font.GetMetadata("Link");
             if (!string.IsNullOrWhiteSpace(link))
                 fontAxes[Path.GetFileNameWithoutExtension(link)] = axes;
 
-            Log.LogMessage(MessageImportance.Low, $"[VF] Registered font: '{fileName}' alias='{alias}' axes={axes.Count}");
+            Log.LogMessage(MessageImportance.Low, $"[VF] Registered font: '{Path.GetFileName(path)}' alias='{alias}' axes={axes.Count}");
         }
-        
-        var fontRegex = new Regex(@"FontFamily\s*=\s*""([^""]+)""");
-        var vfRegex = new Regex(@":VariableFont.(\w+)");
 
         foreach (var xaml in XamlFiles)
         {
@@ -56,62 +64,40 @@ public class ValidateVariableFontsTask : Task
 
             var text = File.ReadAllText(xaml.ItemSpec);
 
-            // Valida cada linha que tem vf:VariableFont.*
-            var lines = text.Split('\n');
-            for (int i = 0; i < lines.Length; i++)
+            // Validate each element (start tag) that uses vf:VariableFont.* — the FontFamily must come from
+            // the same element, never from a neighbouring one.
+            foreach (var (start, tag) in ElementsWithVariableFont(text))
             {
-                if (!vfRegex.IsMatch(lines[i])) continue;
+                var line = LineOf(text, start);
+                var fontName = VfFontFamilyRegex.Match(tag) is { Success: true } vf ? vf.Groups[1].Value
+                    : FontFamilyRegex.Match(tag) is { Success: true } ff ? ff.Groups[1].Value
+                    : null;
 
-                // Procura FontFamily no mesmo bloco (até 10 linhas antes/depois)
-                string fontName = null;
-                for (int j = Math.Max(0, i - 10); j < Math.Min(lines.Length, i + 10); j++)
+                // No FontFamily on the element (inherited from a Style or set in code), or a markup
+                // extension ({Binding}, {StaticResource}…): nothing can be checked at build time.
+                if (fontName is null || fontName.StartsWith("{", StringComparison.Ordinal))
                 {
-                    var m = fontRegex.Match(lines[j]);
-                    if (m.Success) { fontName = m.Groups[1].Value; break; }
-                }
-
-                if (fontName == null)
-                {
-                    Log.LogWarning($"[VF] Line {i + 1}: Could not find FontFamily near VariableFont usage. Skipping.");
+                    Log.LogMessage(MessageImportance.Low, $"[VF] {xaml.ItemSpec}({line}): no literal FontFamily on the element. Skipping.");
                     continue;
                 }
 
-                if (!fontAxes.TryGetValue(fontName, out var axes))
+                if (!TryGetAxes(fontAxes, fontName, out var axes))
                 {
-                    // Normaliza: remove hífens, underscores e espaços para comparar
-                    var normalizedSearch = fontName.Replace("-", "").Replace("_", "").Replace(" ", "");
-    
-                    var fuzzyKey = fontAxes.Keys.FirstOrDefault(k => 
-                        k.Replace("-", "").Replace("_", "").Replace(" ", "")
-                            .Equals(normalizedSearch, StringComparison.OrdinalIgnoreCase));
-
-                    if (fuzzyKey != null)
-                    {
-                        axes = fontAxes[fuzzyKey];
-                        Log.LogMessage(MessageImportance.Normal, $"[VF] Fuzzy matched '{fontName}' -> '{fuzzyKey}'");
-                    }
-                    else
-                    {
-                        Log.LogWarning($"[VF] Font '{fontName}' not found in MauiFont list. Skipping (system font or dynamic).");
-                        continue;
-                    }
+                    Log.LogMessage(MessageImportance.Low, $"[VF] Font '{fontName}' not found in MauiFont list. Skipping (system font or dynamic).");
+                    continue;
                 }
-                
-                Log.LogWarning($"[VF DEBUG] Validating '{fontName}' -> axes.Count={axes.Count}");
-                
+
                 if (axes.Count == 0)
                 {
-                    Log.LogError(null, "VF002", null, xaml.ItemSpec, i + 1, 0, i + 1, 0,
-                        $"Font '{fontName}' is not a variable font. Cannot use VariableFont properties.");
+                    Log.LogWarning(null, "VF002", null, xaml.ItemSpec, line, 0, line, 0,
+                        $"Font '{fontName}' is not a variable font. VariableFont properties will be ignored.");
                     continue;
                 }
 
-                // Valida cada eixo usado
-                var axisMatches = vfRegex.Matches(lines[i]);
-                foreach (Match axis in axisMatches)
+                foreach (Match axis in VfPropertyRegex.Matches(tag))
                 {
                     var prop = axis.Groups[1].Value;
-                    var tag = prop switch
+                    var axisTag = prop switch
                     {
                         "ExtrusionDepth" => "EDPT",
                         "EdgeHighlight"  => "EHLT",
@@ -119,15 +105,67 @@ public class ValidateVariableFontsTask : Task
                         _                => null
                     };
 
-                    if (tag != null && !axes.Contains(tag))
+                    if (axisTag != null && !axes.Contains(axisTag))
                     {
-                        Log.LogError(null, "VF004", null, xaml.ItemSpec, i + 1, 0, i + 1, 0,
-                            $"Font '{fontName}' does not support axis '{tag}' (VariableFont.{prop}).");
+                        Log.LogWarning(null, "VF004", null, xaml.ItemSpec, line, 0, line, 0,
+                            $"Font '{fontName}' does not support axis '{axisTag}' (VariableFont.{prop}). The property will be ignored.");
                     }
                 }
             }
         }
 
         return !Log.HasLoggedErrors;
+    }
+
+    // Start tags (from '<' to the closing '>') that contain a vf:VariableFont.* attribute.
+    private static IEnumerable<(int Start, string Tag)> ElementsWithVariableFont(string text)
+    {
+        var seen = new HashSet<int>();
+        foreach (Match match in VfPropertyRegex.Matches(text))
+        {
+            var start = text.LastIndexOf('<', match.Index);
+            if (start < 0 || !seen.Add(start)) continue;
+
+            var end = IndexOfTagEnd(text, start);
+            if (end < 0) continue;
+
+            yield return (start, text.Substring(start, end - start + 1));
+        }
+    }
+
+    // First '>' after start that is not inside a quoted attribute value.
+    private static int IndexOfTagEnd(string text, int start)
+    {
+        char quote = '\0';
+        for (var i = start; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (quote != '\0') { if (c == quote) quote = '\0'; }
+            else if (c == '"' || c == '\'') quote = c;
+            else if (c == '>') return i;
+        }
+        return -1;
+    }
+
+    private static int LineOf(string text, int index)
+    {
+        var line = 1;
+        for (var i = 0; i < index; i++)
+            if (text[i] == '\n') line++;
+        return line;
+    }
+
+    private static bool TryGetAxes(Dictionary<string, List<string>> fontAxes, string fontName, out List<string> axes)
+    {
+        if (fontAxes.TryGetValue(fontName, out axes)) return true;
+
+        // Ignore hyphens, underscores and spaces ("Open Sans" ↔ "OpenSans-Regular" style aliases).
+        static string Normalize(string s) => s.Replace("-", "").Replace("_", "").Replace(" ", "");
+        var normalized = Normalize(fontName);
+        var key = fontAxes.Keys.FirstOrDefault(k => Normalize(k).Equals(normalized, StringComparison.OrdinalIgnoreCase));
+        if (key is null) return false;
+
+        axes = fontAxes[key];
+        return true;
     }
 }

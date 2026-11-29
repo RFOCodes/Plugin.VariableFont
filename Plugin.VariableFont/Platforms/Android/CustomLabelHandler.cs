@@ -12,17 +12,23 @@ public static partial class CustomLabelHandler
 {
    public static void Settings()
    {
-      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("VariableFontSettings", (handler, view) =>
+      static void Mapped(ILabelHandler handler, ILabel view)
       {
          if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
          if (view is not Label label) return;
          if (!VariableFont.HasAnyProperty(label) && !VariableFont.HasAnySpanProperty(label)) return;
          ApplyToView(handler, label);
-      });
+      }
+
+      // "Font" re-applies after MAUI resets the typeface on a runtime font change. Text rebuilds are
+      // handled by LabelTextHook (see there why the "Text"/"FormattedText" keys cannot be used).
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("VariableFontSettings", Mapped);
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("Font", Mapped);
    }
 
    public static void ApplyToView(ILabelHandler handler, Label label)
    {
+      LabelTextHook.Ensure(label);
       if (label.FormattedText is not null)
          ApplyToSpan(handler, label);
       else

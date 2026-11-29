@@ -108,6 +108,7 @@ public sealed class VariableFontAttachedPropertyTests
    [Theory]
    [InlineData(4f)]
    [InlineData(1201f)]
+   [InlineData(float.NaN)]
    public void OpticalSize_RejectsOutOfRangeValues(float value)
    {
       var label = new Label();

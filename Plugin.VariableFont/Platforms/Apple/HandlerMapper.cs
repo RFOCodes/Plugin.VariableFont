@@ -32,13 +32,19 @@ internal static class HandlerMapper
          setFont(handler, CustomUIFontBuilder<TControl>.Build(control, string.Empty));
       }
 
-      mapper.AppendToMapping(mappingKey, (handler, view) =>
+      void Mapped(THandler handler, TVirtualView view)
       {
          if (view is not TControl control)
             return;
 
          Apply(handler, control);
-      });
+      }
+
+      // The custom key runs when the handler connects. "Font" runs whenever MAUI re-applies its own
+      // UIFont (e.g. FontSize/FontAttributes/FontFamily changed at runtime), which would otherwise
+      // replace the variable font until a vf: property changed again.
+      mapper.AppendToMapping(mappingKey, Mapped);
+      mapper.AppendToMapping("Font", Mapped);
 
       return Apply;
    }

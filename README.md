@@ -29,6 +29,23 @@ builder
 
 > **Note:** Nothing is altered at runtime unless `.UseVariableFont()` is called. You can safely reference the `vf:` namespace in XAML without the plugin being active.
 
+### Options
+
+`.UseVariableFont()` optionally takes a configuration callback:
+
+```csharp
+builder
+    .UseMauiApp<App>()
+    .UseVariableFont(options =>
+    {
+        options.MaxVariationsPerFont = 128;
+    });
+```
+
+| Option | Default | Platforms | Description |
+|---|---|---|---|
+| `MaxVariationsPerFont` | `256` | Android (ignored elsewhere) | Maximum number of distinct axis combinations built per font and axis set. See [Memory on Android](#memory-on-android). |
+
 ---
 
 ## Usage
@@ -198,9 +215,25 @@ Support:
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 
-> **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently.
+> **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently. Memory use of animated axes is capped — see [Memory on Android](#memory-on-android).
 
 > **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `Shell` is **not supported** on Windows — Shell title, flyout labels, tab labels and `ShellContent.Icon` cannot be overridden reliably because WinUI 3 `NavigationView` owns that chrome through its control template and does not expose the required hooks. `FontImageSource` is also **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook), so `FontSizeTabBar` for `ShellContent.Icon` is unavailable there as well.
+
+### Memory on Android
+
+On Android, every distinct combination of axis values becomes its own `Typeface`, and the system keeps native memory pinned for each `Typeface` that has been drawn — garbage collection does not release it. Animating an axis would otherwise allocate a new one on almost every frame.
+
+To keep memory bounded, the plugin:
+
+1. Snaps each axis value to the step declared by its property (e.g. `Weight` to whole numbers, `Width` / `OpticalSize` to 0.1).
+2. Builds at most **`MaxVariationsPerFont` (default 256)** distinct combinations per font and set of axes. Once that limit is reached, new values reuse the **nearest** combination already built, and a one-time warning is written to the debug output. Animations keep running — just in slightly larger steps.
+
+Measured cost per combination ranges from about **30 KB** (small text) to **200 KB** (very large text, e.g. 80 sp), so the default caps an animated font at roughly **8–50 MB**.
+
+Tuning `MaxVariationsPerFont` (see [Options](#options)):
+
+- **Memory growing too much?** Lower it (e.g. `64` or `128`). Less memory, coarser animation steps.
+- **Wide-range animation looks stepped?** Raise it (e.g. `512`). Smoother animation, more memory.
 
 ---
 

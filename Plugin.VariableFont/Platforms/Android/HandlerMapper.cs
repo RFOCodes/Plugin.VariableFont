@@ -30,12 +30,18 @@ internal static class HandlerMapper
             tv.SetTextSize(Android.Util.ComplexUnitType.Sp, (float)size);
       }
 
-      mapper.AppendToMapping(mappingKey, (handler, view) =>
+      void Mapped(THandler handler, TVirtualView view)
       {
          if (Android.OS.Build.VERSION.SdkInt < Android.OS.BuildVersionCodes.O) return;
          if (view is not TControl control) return;
          Apply(handler, control);
-      });
+      }
+
+      // The custom key runs when the handler connects. "Font" runs whenever MAUI re-applies its own
+      // typeface (e.g. FontSize/FontAttributes/FontFamily changed at runtime), which would otherwise
+      // replace the variable font until a vf: property changed again.
+      mapper.AppendToMapping(mappingKey, Mapped);
+      mapper.AppendToMapping("Font", Mapped);
 
       return Apply;
    }

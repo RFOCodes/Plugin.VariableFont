@@ -169,12 +169,32 @@ public static partial class CustomShellHandler
          _shell = new(shell);
       }
 
+      // Forwarding an optional protocol method that the original (managed) delegate does not implement
+      // runs the generated base method, which throws You_Should_Not_Call_base_In_This_Method — this used
+      // to crash every Shell push. RespondsToSelector cannot tell implemented from inherited methods on
+      // managed delegates, so the unimplemented case is caught instead.
+      //
+      // GetAnimationControllerForOperation is deliberately not overridden: MAUI's Shell delegate does not
+      // provide custom transitions, and leaving it out lets UIKit use its default push/pop animation.
+      private void Forward(Action<IUINavigationControllerDelegate> call)
+      {
+         if (_next is null) return;
+         try
+         {
+            call(_next);
+         }
+         catch (Foundation.You_Should_Not_Call_base_In_This_Method)
+         {
+            // The original delegate does not implement this optional method: nothing to forward.
+         }
+      }
+
       public override void DidShowViewController(
          UINavigationController navigationController,
          UIViewController viewController,
          bool animated)
       {
-         _next?.DidShowViewController(navigationController, viewController, animated);
+         Forward(next => next.DidShowViewController(navigationController, viewController, animated));
          if (_shell.TryGetTarget(out var shell))
             ApplyToNavController(shell, navigationController);
       }
@@ -183,16 +203,7 @@ public static partial class CustomShellHandler
          UINavigationController navigationController,
          UIViewController viewController,
          bool animated)
-         => _next?.WillShowViewController(navigationController, viewController, animated);
-
-#pragma warning disable CS8764
-      public override IUIViewControllerAnimatedTransitioning? GetAnimationControllerForOperation(
-         UINavigationController navigationController,
-         UINavigationControllerOperation operation,
-         UIViewController fromVC,
-         UIViewController toVC)
-         => _next?.GetAnimationControllerForOperation(navigationController, operation, fromVC, toVC);
-#pragma warning restore CS8764
+         => Forward(next => next.WillShowViewController(navigationController, viewController, animated));
    }
 }
 #endif
