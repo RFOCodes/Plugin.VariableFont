@@ -329,7 +329,7 @@ jobs:
           SDK8_VERSION=$(grep -m1 '^SDK8_VERSION=' build-nuget.sh | cut -d'"' -f2)
           printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$SDK8_VERSION" > global.json
           dotnet workload install maui
-          rm global.json
+          git checkout -- global.json
 
       - name: Build NuGet package
         run: bash ./build-nuget.sh

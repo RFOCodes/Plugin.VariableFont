@@ -13,6 +13,10 @@ echo "==> Building Plugin.VariableFont v$VERSION"
 # ── Step 1: Build net8.0 targets with .NET 8 SDK ──────────────────────────────
 echo ""
 echo "[1/3] Building net8.0 targets with .NET $SDK8_VERSION SDK..."
+# The repository's global.json pins the .NET 10 SDK; swap it for an SDK 8 pin during
+# this step and always put it back, even if the build fails.
+cp global.json global.json.sdk10
+trap 'mv -f global.json.sdk10 global.json 2>/dev/null || true' EXIT
 echo "{\"sdk\":{\"version\":\"$SDK8_VERSION\",\"rollForward\":\"disable\"}}" > global.json
 
 dotnet build "$PROJECT" -c Release \
@@ -20,7 +24,8 @@ dotnet build "$PROJECT" -c Release \
   -p:BuildNet8=true \
   --nologo -v:m
 
-rm global.json
+mv -f global.json.sdk10 global.json
+trap - EXIT
 echo "      net8.0 build complete."
 
 # ── Step 2: Pack net9.0 + net10.0 with .NET 10 SDK ───────────────────────────
