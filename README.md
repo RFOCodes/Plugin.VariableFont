@@ -332,7 +332,7 @@ On Windows, `FontImageSource` variable font rendering is not supported.
 
 ## Requirements
 
-- .NET 8.0, 9.0 or 10.0 MAUI
+- .NET 8.0, 9.0 or 10.0 MAUI. .NET 11 projects use the .NET 10 build of the package and need version 1.0.8 or later (earlier versions skip Entry, Editor, Button, RadioButton and the pickers on .NET 11 Android).
 - iOS 16.0+
 - macCatalyst 16.0+
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering

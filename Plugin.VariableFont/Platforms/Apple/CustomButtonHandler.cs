@@ -12,6 +12,11 @@ public static partial class CustomButtonHandler
          h => h.PlatformView?.TitleLabel?.Font,
          (h, f) => { if (h.PlatformView?.TitleLabel is { } lbl) lbl.Font = f; });
    
+   // Explicit static constructor: without it the class is beforefieldinit and the runtime may defer the
+   // field initializer until the field is read (CoreCLR on .NET 11 Android does), so Settings() would
+   // return without registering the mapping.
+   static CustomButtonHandler() { }
+
    public static void Settings() { }
 
    public static void Apply(IButtonHandler handler, Button view) => _apply(handler, view);
