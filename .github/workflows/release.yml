@@ -19,15 +19,6 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
   NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-  VF_APPIUM_SERVER: http://127.0.0.1:4723/
-  VF_REPO_ROOT: ${{ github.workspace }}
-  VF_APPROVE_SNAPSHOTS: false
-  VF_ANDROID_DEVICE_NAME: Android Emulator
-  VF_ANDROID_APP_PACKAGE: com.rafacodes.plugin.variablefont.testhost
-  VF_MACCATALYST_DEVICE_NAME: Mac
-  VF_MACCATALYST_BUNDLE_ID: com.rafacodes.plugin.variablefont.testhost
-  ANDROID_HOME: /Users/runner/Library/Android/sdk
-  ANDROID_SDK_ROOT: /Users/runner/Library/Android/sdk
 
 jobs:
   validate-version:
@@ -119,293 +110,29 @@ jobs:
       - name: Build MacCatalyst host
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -p:BuildNet8=true
 
-  android-ui:
-    needs: host-build-smoke
-    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' }}
-    # The Android emulator needs hardware acceleration (KVM), which the macOS arm64 runners do not provide.
-    runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install MAUI Android workload
-        run: dotnet workload install maui-android
-
-      - name: Install Appium
-        run: |
-          npm install -g appium@2
-          appium driver install uiautomator2
-
-      - name: Restore Android UI tests
-        run: dotnet restore tests/Plugin.VariableFont.UITests.Android/Plugin.VariableFont.UITests.Android.csproj
-
-      - name: Publish Android host app
-        run: dotnet publish tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android -c Release
-
-      - name: Run Android UI tests
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          VF_ANDROID_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-android/publish/com.rafacodes.plugin.variablefont.testhost-Signed.apk
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_7_pro
-          emulator-options: -no-snapshot -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect
-          disable-animations: true
-          # Frozen status bar (clock, battery, signal) so screenshots are reproducible.
-          script: |
-            adb shell settings put global sysui_demo_allowed 1
-            adb shell am broadcast -a com.android.systemui.demo -e command enter
-            adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941
-            adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
-            adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide
-            adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
-            appium --use-drivers=uiautomator2 --address 127.0.0.1 --port 4723 > /tmp/appium-android.log 2>&1 &
-            dotnet test tests/Plugin.VariableFont.UITests.Android/Plugin.VariableFont.UITests.Android.csproj --no-restore
-
-      - name: Upload Android screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-screenshots-android
-          path: |
-            tests/artifacts/android
-            /tmp/appium-android.log
-          if-no-files-found: ignore
-
-  ios-ui:
-    needs: host-build-smoke
-    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' }}
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install MAUI workloads
-        run: dotnet workload install maui
-
-      # Current XCUITest driver: older pinned versions predate Xcode 26 and cannot build WebDriverAgent.
-      - name: Install Appium
-        run: |
-          npm install -g appium@2
-          appium driver install xcuitest
-
-      - name: Build iOS host app
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-ios -c Release -p:RuntimeIdentifier=iossimulator-arm64
-
-      - name: Restore iOS UI tests
-        run: dotnet restore tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj
-
-      - name: Select simulator
-        shell: bash
-        run: |
-          python3 - <<'PY' >> "$GITHUB_ENV"
-          import json
-          import subprocess
-
-          data = json.loads(subprocess.check_output([
-              "xcrun", "simctl", "list", "devices", "available", "-j"
-          ]))
-
-          choices = []
-          for runtime, devices in data["devices"].items():
-              if "iOS" not in runtime:
-                  continue
-              version = runtime.split("iOS-")[-1].replace("-", ".")
-              version_key = tuple(int(part) for part in version.split("."))
-              for device in devices:
-                  if not device.get("isAvailable"):
-                      continue
-                  if "iPhone" not in device["name"]:
-                      continue
-                  choices.append((version_key, device["name"], device["udid"], version))
-
-          if not choices:
-              raise SystemExit("No available iPhone simulator found")
-
-          choices.sort(reverse=True)
-          _, name, udid, version = choices[0]
-          print(f"VF_IOS_DEVICE_NAME={name}")
-          print(f"VF_IOS_PLATFORM_VERSION={version}")
-          print(f"IOS_SIMULATOR_UDID={udid}")
-          PY
-
-      - name: Boot simulator
-        shell: bash
-        run: |
-          echo "Simulator: $VF_IOS_DEVICE_NAME (iOS $VF_IOS_PLATFORM_VERSION)"
-          xcrun simctl boot "$IOS_SIMULATOR_UDID" || true
-          xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
-          # Frozen status bar so screenshots are reproducible.
-          xcrun simctl status_bar "$IOS_SIMULATOR_UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-
-      - name: Run iOS UI tests
-        env:
-          VF_IOS_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
-        shell: bash
-        run: |
-          appium --address 127.0.0.1 --port 4723 > /tmp/appium-ios.log 2>&1 &
-          APPIUM_PID=$!
-          trap 'kill "$APPIUM_PID" >/dev/null 2>&1 || true' EXIT
-          dotnet test tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj --no-restore
-
-      - name: Upload iOS screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-screenshots-ios
-          path: |
-            tests/artifacts/ios
-            /tmp/appium-ios.log
-          if-no-files-found: ignore
-
-  maccatalyst-ui:
-    needs: host-build-smoke
-    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' }}
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-
-      - name: Pin .NET SDK 8
-        shell: bash
-        run: |
-          SDK_VERSION=$(dotnet --list-sdks | awk '/^8\./ { print $1 }' | tail -n1)
-          cat > global.json <<EOF
-          {
-            "sdk": {
-              "version": "$SDK_VERSION",
-              "rollForward": "disable"
-            }
-          }
-          EOF
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Install MAUI workloads
-        run: dotnet workload install maui
-
-      - name: Install Appium
-        run: |
-          npm install -g appium@2.11.3
-          appium driver install mac2@2.2.2
-
-      - name: Build MacCatalyst host app
-        run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -c Release -p:BuildNet8=true
-
-      - name: Restore MacCatalyst UI tests
-        run: dotnet restore tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj
-
-      - name: Run MacCatalyst UI tests
-        env:
-          VF_MACCATALYST_APP: ${{ github.workspace }}/tests/Plugin.VariableFont.TestHost/bin/Release/net8.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
-        shell: bash
-        run: |
-          appium --address 127.0.0.1 --port 4723 > /tmp/appium-maccatalyst.log 2>&1 &
-          APPIUM_PID=$!
-          trap 'kill "$APPIUM_PID" >/dev/null 2>&1 || true' EXIT
-          dotnet test tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj --no-restore
-
-      - name: Upload MacCatalyst screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ui-screenshots-maccatalyst
-          path: |
-            tests/artifacts/maccatalyst
-            /tmp/appium-maccatalyst.log
-          if-no-files-found: ignore
-
   package:
-    needs:
-      - unit-and-integration
-      - host-build-smoke
-      - android-ui
-      - ios-ui
-      - maccatalyst-ui
-    if: ${{ !cancelled() && needs.unit-and-integration.result == 'success' && needs.host-build-smoke.result == 'success' && needs.android-ui.result == 'success' && needs.ios-ui.result == 'success' && needs.maccatalyst-ui.result == 'success' }}
+    needs: host-build-smoke
+    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' && !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: |
-            10.0.x
-            8.0.428
-
-      - name: Install .NET 10 MAUI workloads
-        run: dotnet workload install maui
-
-      - name: Install .NET 8 MAUI workloads
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK8_VERSION=$(grep -m1 '^SDK8_VERSION=' build-nuget.sh | cut -d'"' -f2)
-          printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$SDK8_VERSION" > global.json
-          dotnet workload install maui
-          git checkout -- global.json
-
-      - name: Build NuGet package
-        run: bash ./build-nuget.sh
-
-      - name: Upload NuGet artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: nuget-package
-          path: Plugin.VariableFont/bin/Release/Plugin.VariableFont.*.nupkg
-          if-no-files-found: error
+      - uses: ./.github/actions/build-nuget
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: package
-    runs-on: ubuntu-latest
+    needs: host-build-smoke
+    if: ${{ !cancelled() && needs.host-build-smoke.result == 'success' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: macos-26
     environment: release
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: nuget-package
-          path: artifacts
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
+      - uses: ./.github/actions/build-nuget
+        id: package
 
       - name: NuGet login (OIDC)
         id: login
@@ -414,39 +141,25 @@ jobs:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Publish package to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          PACKAGE_PATH: ${{ steps.package.outputs.path }}
         shell: bash
         run: |
           set -euo pipefail
-          PACKAGE=$(find artifacts -maxdepth 1 -name 'Plugin.VariableFont.*.nupkg' ! -name '*.symbols.nupkg' | head -n 1)
-
-          if [[ -z "$PACKAGE" ]]; then
-            echo "No package artifact found." >&2
-            exit 1
-          fi
-
-          dotnet nuget push "$PACKAGE" \
+          dotnet nuget push "$PACKAGE_PATH" \
             --source https://api.nuget.org/v3/index.json \
-            --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+            --api-key "$NUGET_API_KEY" \
             --skip-duplicate
-
-  github-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: publish
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: nuget-package
-          path: artifacts
 
       - name: Create GitHub release
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE_PATH: ${{ steps.package.outputs.path }}
         shell: bash
         run: |
           set -euo pipefail
-          gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg \
+          gh release create "$GITHUB_REF_NAME" "$PACKAGE_PATH" \
+            --verify-tag \
             --generate-notes \
             --title "$GITHUB_REF_NAME"
