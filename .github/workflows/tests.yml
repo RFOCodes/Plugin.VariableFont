@@ -82,7 +82,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install MAUI workloads
-        run: dotnet workload install maui-windows
+        run: dotnet workload install maui
 
       - name: Run Windows rendering tests
         env:
