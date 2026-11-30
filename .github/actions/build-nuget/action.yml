@@ -1,0 +1,57 @@
+name: Build NuGet package
+description: Install the MAUI workloads and build the Plugin.VariableFont package.
+outputs:
+  path:
+    description: Path to the package relative to the repository root.
+    value: ${{ steps.package.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: |
+          10.0.x
+          8.0.428
+
+    # The .NET 8 Android workload (net8.0-android) is built for JDK 17; the macOS images default to a newer JDK.
+    - name: Use JDK 17
+      shell: bash
+      run: |
+        set -euo pipefail
+        JDK17="${JAVA_HOME_17_arm64:-${JAVA_HOME_17_X64:-}}"
+        test -n "$JDK17"
+        echo "JAVA_HOME=$JDK17" >> "$GITHUB_ENV"
+
+    # net8.0-android compiles against API 34, which the macos-26 image does not ship (it has 35 and newer).
+    - name: Install Android API 34
+      shell: bash
+      run: |
+        set -euo pipefail
+        SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+        test -x "$SDKMANAGER"
+        "$SDKMANAGER" --install "platforms;android-34" > /dev/null
+        test -f "$ANDROID_HOME/platforms/android-34/android.jar"
+
+    - name: Install .NET 10 MAUI workloads
+      shell: bash
+      run: dotnet workload install maui
+
+    - name: Install .NET 8 MAUI workloads
+      shell: bash
+      run: |
+        set -euo pipefail
+        SDK8_VERSION=$(grep -m1 '^SDK8_VERSION=' build-nuget.sh | cut -d'"' -f2)
+        trap 'git checkout -- global.json' EXIT
+        printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$SDK8_VERSION" > global.json
+        dotnet workload install maui
+
+    - name: Build NuGet package
+      id: package
+      shell: bash
+      run: |
+        set -euo pipefail
+        bash ./build-nuget.sh
+        PROJECT_VERSION=$(grep -m1 '<Version>' Plugin.VariableFont/Plugin.VariableFont.csproj | sed 's/.*<Version>\(.*\)<\/Version>.*/\1/' | tr -d '[:space:]')
+        PACKAGE_PATH="Plugin.VariableFont/bin/Release/Plugin.VariableFont.$PROJECT_VERSION.nupkg"
+        test -f "$PACKAGE_PATH"
+        echo "path=$PACKAGE_PATH" >> "$GITHUB_OUTPUT"
