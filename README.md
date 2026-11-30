@@ -10,6 +10,8 @@ A .NET MAUI plugin that brings **variable font** support to your app. Set any Op
 dotnet add package Plugin.VariableFont
 ```
 
+Supports .NET MAUI 8, 9, 10 and 11. See [Requirements](#requirements).
+
 ---
 
 ## Setup
@@ -332,7 +334,7 @@ On Windows, `FontImageSource` variable font rendering is not supported.
 
 ## Requirements
 
-- .NET 8.0, 9.0 or 10.0 MAUI. .NET 11 projects use the .NET 10 build of the package and need version 1.0.8 or later (earlier versions skip Entry, Editor, Button, RadioButton and the pickers on .NET 11 Android).
+- .NET MAUI 8, 9, 10 or 11. .NET 11 projects use the package's .NET 10 build and need version 1.0.8 or later: earlier versions leave Entry, Editor, Button, RadioButton and the pickers without the variable font on .NET 11.
 - iOS 16.0+
 - macCatalyst 16.0+
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering
