@@ -98,7 +98,7 @@ Customize the Shell navigation bar title (iOS, macCatalyst and Android only):
 </Shell>
 ```
 
-> **Note:** `Shell` is not supported on Windows. See [Platform Support](#platform-support) for details.
+> **Note:** On Windows, Shell text supports the same Weight / Width / Italic / Slant axes as other text; Shell icons support every axis. See [Platform Support](#platform-support) for details.
 
 ### Shell Flyout menu items, tab sections and bottom tab bar
 
@@ -188,7 +188,7 @@ Support:
 - iOS: supported
 - macCatalyst: supported
 - Android: supported
-- Windows: not supported
+- Windows: supported (MAUI shows the `ShellItem` sections as a navigation strip at the top of the window: that strip is the tab bar for `FontSizeTabBar`)
 
 ---
 
@@ -208,16 +208,16 @@ Support:
 | `Picker` | ✅ | ✅ | ✅ | ✅ |
 | `DatePicker` | ✅ | ⚠️ | ✅ | ✅ |
 | `TimePicker` | ✅ | ⚠️ | ✅ | ✅ |
-| `Shell` (nav bar title) | ✅ | ✅ | ✅ | ❌ |
-| `Shell` flyout / tab labels | ✅ | ✅ | ✅ | ❌ |
-| `ShellContent.Icon` with `FontImageSource` | ✅ | ✅ | ✅ | ❌ |
-| `FontImageSource` (`Image`, `ImageButton`, `Button`) | ✅ | ✅ | ✅ | ⚠️ |
+| `Shell` (nav bar title) | ✅ | ✅ | ✅ | ✅ |
+| `Shell` flyout / tab labels | ✅ | ✅ | ✅ | ✅ |
+| `ShellContent.Icon` with `FontImageSource` | ✅ | ✅ | ✅ | ✅ |
+| `FontImageSource` (`Image`, `ImageButton`, `Button`) | ✅ | ✅ | ✅ | ✅ |
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 
 > **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently. Memory use of animated axes is capped — see [Memory on Android](#memory-on-android).
 
-> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. All other custom axes (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and are **ignored**, with a one-time warning emitted per axis to the debug output. `Shell` is **not supported** on Windows — Shell title, flyout labels, tab labels and `ShellContent.Icon` cannot be overridden reliably because WinUI 3 `NavigationView` owns that chrome through its control template and does not expose the required hooks. `FontImageSource` is also **not supported** on Windows (WinUI rasterizes glyphs through its own pipeline, which exposes no font-axis hook), so `FontSizeTabBar` for `ShellContent.Icon` is unavailable there as well.
+> **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. In text controls (Shell text included) every other custom axis (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and is **ignored**, with a one-time warning emitted per axis to the debug output. `FontImageSource` glyphs (in `Image`, `ImageButton`, `Button` and Shell icons) are rendered by the plugin with **every** axis applied. Shell support covers the title, the flyout items and the navigation strips MAUI uses as tabs. A variable Shell tab icon is shown as an image in the icon's `Color` (white or black for the app theme when unset), so it does not follow WinUI's selected / pointer-over icon colours.
 
 ### Memory on Android
 
@@ -320,13 +320,13 @@ Variable font icons work on `ImageButton`, `Image`, and `Button` (as icon):
 </ImageButton>
 ```
 
-`FontImageSource` also works in `ShellContent.Icon` on iOS, macCatalyst and Android. In that Shell-specific case:
+`FontImageSource` also works in `ShellContent.Icon` on iOS, macCatalyst, Android and Windows. In that Shell-specific case:
 
 - `FontSize` controls the flyout icon size
 - `FontSizeTabBar` controls the bottom tab bar icon size
 - without `FontSizeTabBar`, the tab bar icon stays at the platform default size
 
-On Windows, `FontImageSource` variable font rendering is not supported.
+On Windows, `FontImageSource` icons support **every** axis (including `Fill`, `Grade` and `OpticalSize`), not only the four text axes: the plugin renders the glyph with DirectWrite's explicit axis values (Windows 10 1903+; on older builds only Weight / Width / Italic / Slant apply).
 
 ---
 
@@ -336,7 +336,7 @@ On Windows, `FontImageSource` variable font rendering is not supported.
 - iOS 16.0+
 - macCatalyst 16.0+
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering
-- Windows 10 build 19041+ (Windows App SDK / WinUI 3) — Weight, Width, Italic, Slant only
+- Windows 10 build 19041+ (Windows App SDK / WinUI 3) — text: Weight, Width, Italic, Slant; `FontImageSource` icons: all axes
 
 ---
 

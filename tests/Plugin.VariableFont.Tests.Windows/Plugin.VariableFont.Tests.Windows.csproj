@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs Plugin.VariableFont.TestHost on Windows in self-test mode (VF_WINDOWS_SELFTEST) and checks every
+       entry of the report it writes. The host is built for Windows as part of this project's build. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('windows'))">
+    <ProjectReference Include="..\Plugin.VariableFont.TestHost\Plugin.VariableFont.TestHost.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=net10.0-windows10.0.19041.0"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TestHostConfiguration Condition="'$(TestHostConfiguration)' == ''">$(Configuration)</TestHostConfiguration>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TestHostExe</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)..\Plugin.VariableFont.TestHost\bin\$(TestHostConfiguration)\net10.0-windows10.0.19041.0\win-x64\Plugin.VariableFont.TestHost.exe</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

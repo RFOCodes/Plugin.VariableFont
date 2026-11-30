@@ -5,8 +5,7 @@ public abstract class FlyoutTestsBase(TestPlatform platform) : VariableFontUiTes
    [Test]
    public void Flyout_FirstOpen_RendersStyledItems()
    {
-      IgnoreOnWindowsShellChrome(
-         "Windows is not included in Shell flyout regression tests. WinUI 3 NavigationView owns flyout chrome rendering and VariableFont does not support applying custom shell flyout fonts there.");
+      IgnoreOnWindowsShellChrome(WindowsCoverageNote);
       WaitForAccessibilityId("OpenFlyoutButton");
       TapAccessibilityId("OpenFlyoutButton");
       System.Threading.Thread.Sleep(1500);
@@ -16,8 +15,7 @@ public abstract class FlyoutTestsBase(TestPlatform platform) : VariableFontUiTes
    [Test]
    public void Flyout_IconFontSize_AffectsOnlyFlyoutIcons()
    {
-      IgnoreOnWindowsShellChrome(
-         "Windows is not included in Shell flyout icon regression tests. WinUI rasterizes Shell FontImageSource icons through its own glyph pipeline, which exposes no variable-font axis hook.");
+      IgnoreOnWindowsShellChrome(WindowsCoverageNote);
       WaitForAccessibilityId("OpenFlyoutButton");
       TapAccessibilityId("OpenFlyoutButton");
       System.Threading.Thread.Sleep(1500);
