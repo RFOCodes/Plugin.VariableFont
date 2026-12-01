@@ -65,7 +65,8 @@ current branch with `origin/main` (what GitHub would test):
 - Windows: unit, integration and Windows rendering tests
 - Mac over SSH: unit and integration tests, the test host for Android (.NET 10) and iOS / Mac Catalyst (.NET 8),
   and the full NuGet package (`build-nuget.sh`)
-- with `-Devices`: the on-device self-test on the Android emulator and on Mac Catalyst
+- with `-Devices`: the on-device self-test on the Android emulator, Mac Catalyst and iOS: on the iPhone connected to
+  the Mac when `VF_IOS_CODESIGN_KEY` is set, otherwise on the iOS simulator
 
 When everything passes it pushes the branch and creates a `local-verification` commit status on the head commit,
 naming the `main` commit it was verified against. The `local-verification` job in `tests.yml` and `release.yml`
@@ -165,7 +166,7 @@ can use the packed library instead of the project with `-p:VFPackageVersion=<ver
 through `global.json` (8.0.x for net8.0, 11.0.x for net11.0, which also needs Xcode 27.2 and Android API 37).
 
 ```bash
-dotnet build tests/Plugin.VariableFont.TestHost -f net11.0-android -p:VFTestTfm=net11.0 -p:VFSelfTest=true   -p:VFPackageVersion=1.0.10 -p:RestoreAdditionalProjectSources=$PWD/Plugin.VariableFont/bin/Release
+dotnet build tests/Plugin.VariableFont.TestHost -f net11.0-android -p:VFTestTfm=net11.0 -p:VFSelfTest=true   -p:VFPackageVersion=1.0.11 -p:RestoreAdditionalProjectSources=$PWD/Plugin.VariableFont/bin/Release
 ```
 
 On Windows, MAUI 8 / 9 builds of the host are written to `win10-x64`. The MAUI 8 Windows host sometimes crashes at

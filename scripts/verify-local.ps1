@@ -16,7 +16,8 @@ Steps:
   4. Windows: unit, integration and Windows rendering tests.
   5. Mac: unit and integration tests, the test host for Android (.NET 10) and iOS / Mac Catalyst (.NET 8),
      and the full NuGet package (build-nuget.sh).
-  6. -Devices: the on-device self-test on the Android emulator and on Mac Catalyst.
+  6. -Devices: the on-device self-test on the Android emulator, Mac Catalyst and iOS (the iPhone connected to the
+     Mac, or the iOS simulator when none is).
   7. Pushes the branch and creates the `local-verification` status on its head commit.
 
 Machine settings come from environment variables, optionally set in scripts/verify-local.local.ps1 (git-ignored):
@@ -25,6 +26,9 @@ Machine settings come from environment variables, optionally set in scripts/veri
   VF_MAC_SSH_KEY     private key for the Mac
   VF_ANDROID_SERIAL  adb serial of the emulator for -Devices (default emulator-5554)
   VF_MAC_XCODE_NET10 Xcode the .NET 10 Apple workload needs, for -Devices (default /Applications/Xcode-26.6.0.app)
+  VF_IOS_CODESIGN_KEY             signing identity (name or SHA-1) for a connected iPhone; without it the iOS
+                                  self-test always uses the simulator
+  VF_MAC_KEYCHAIN_PASSWORD_FILE   file on the Mac with the login keychain password, to unlock it for signing
 
 .EXAMPLE
 pwsh scripts/verify-local.ps1
@@ -35,7 +39,7 @@ pwsh scripts/verify-local.ps1 -NoPush
 param(
    # Run the checks only: do not push the branch nor create the commit status.
    [switch]$NoPush,
-   # Also run the on-device self-tests (Android emulator, Mac Catalyst).
+   # Also run the on-device self-tests (Android emulator, Mac Catalyst, connected iPhone or iOS simulator).
    [switch]$Devices
 )
 
@@ -284,12 +288,77 @@ LOG=/tmp/vf-verify-maccatalyst.log
 dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-maccatalyst -p:VFSelfTest=true -p:RuntimeIdentifier=maccatalyst-arm64 -v q >&2
 pkill -f 'Plugin.VariableFont.TestHost.app/Contents/MacOS' || true
 rm -f $LOG
-open -n --stdout $LOG --stderr $LOG "$APP"
+open -n --stdout $LOG --stderr $LOG "$APP" < /dev/null
 for i in {1..60}; do grep -q 'VFCHECK|END|' $LOG 2>/dev/null && break; sleep 2; done
 pkill -f 'Plugin.VariableFont.TestHost.app/Contents/MacOS' || true
 grep 'VFCHECK|' $LOG || true
 '@)
       Test-SelfTest 'Mac Catalyst' $out
+   }
+}
+
+if ($Devices) {
+   Invoke-Step 'iOS: on-device self-test (iPhone, or the simulator)' {
+      $xcode = if ($env:VF_MAC_XCODE_NET10) { $env:VF_MAC_XCODE_NET10 } else { '/Applications/Xcode-26.6.0.app' }
+      $header = "export DEVELOPER_DIR='$xcode/Contents/Developer'`nBUNDLE=$package`n" +
+         "SIGN_KEY='$($env:VF_IOS_CODESIGN_KEY)'`nKEYCHAIN_FILE='$($env:VF_MAC_KEYCHAIN_PASSWORD_FILE)'`n"
+      $out = Invoke-Mac ($header + @'
+LOG=/tmp/vf-verify-ios.log
+rm -f $LOG
+
+# A physical iPhone connected to the Mac (cable or network) with developer mode on.
+IPHONE=""
+if [ -n "$SIGN_KEY" ] && xcrun devicectl list devices --json-output /tmp/vf-verify-devices.json > /dev/null 2>&1; then
+  IPHONE=$(python3 -c '
+import json
+for d in json.load(open("/tmp/vf-verify-devices.json"))["result"]["devices"]:
+    h, c, p = d.get("hardwareProperties", {}), d.get("connectionProperties", {}), d.get("deviceProperties", {})
+    if h.get("platform") == "iOS" and h.get("reality") == "physical" and c.get("transportType") in ("wired", "localNetwork") \
+            and c.get("pairingState") == "paired" and p.get("developerModeStatus") == "enabled":
+        print(h["udid"]); break')
+fi
+
+if [ -n "$IPHONE" ]; then
+  echo "iPhone $IPHONE connected: running the self-test on it." >&2
+  APP=tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-ios/ios-arm64/Plugin.VariableFont.TestHost.app
+  if [ -n "$KEYCHAIN_FILE" ]; then
+    security unlock-keychain -p "$(cat "${KEYCHAIN_FILE/#\~/$HOME}")" ~/Library/Keychains/login.keychain-db
+  fi
+  # A build server started before the keychain was unlocked cannot sign (errSecInternalComponent).
+  dotnet build-server shutdown > /dev/null 2>&1 || true
+  dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-ios -p:VFSelfTest=true -p:RuntimeIdentifier=ios-arm64 \
+    "-p:CodesignKey=$SIGN_KEY" "-p:CodesignProvision=iOS Team Provisioning Profile: *" -nodeReuse:false -v q >&2
+  xcrun devicectl device install app --device "$IPHONE" "$APP" > /dev/null
+  perl -e 'alarm 180; exec @ARGV' xcrun devicectl device process launch --console --terminate-existing \
+    --device "$IPHONE" "$BUNDLE" < /dev/null > $LOG 2>&1 &
+  PID=$!
+  for i in {1..80}; do grep -q 'VFCHECK|END|' $LOG 2>/dev/null && break; sleep 2; done
+  kill $PID 2>/dev/null || true
+  grep -q 'VFCHECK|' $LOG || { echo 'No output from the iPhone (is it unlocked?):' >&2; tail -n 20 $LOG >&2; }
+else
+  echo "No iPhone connected: running the self-test on the iOS simulator." >&2
+  APP=tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
+  dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-ios -p:VFSelfTest=true -p:RuntimeIdentifier=iossimulator-arm64 -v q >&2
+  # The newest iPhone simulator of the newest iOS runtime this Xcode has.
+  UDID=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+devices = json.load(sys.stdin)["devices"]
+runtimes = sorted((r for r in devices if ".iOS-" in r), key=lambda r: [int(p) for p in r.split(".iOS-")[1].split("-")], reverse=True)
+print(next(d["udid"] for r in runtimes for d in reversed(devices[r]) if d["name"].startswith("iPhone")))')
+  BOOTED=0
+  if ! xcrun simctl list devices | grep "$UDID" | grep -q Booted; then xcrun simctl boot "$UDID"; BOOTED=1; fi
+  xcrun simctl bootstatus "$UDID" -b > /dev/null
+  xcrun simctl install "$UDID" "$APP"
+  perl -e 'alarm 180; exec @ARGV' xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" < /dev/null > $LOG 2>&1 &
+  PID=$!
+  for i in {1..80}; do grep -q 'VFCHECK|END|' $LOG 2>/dev/null && break; sleep 2; done
+  kill $PID 2>/dev/null || true
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  if [ $BOOTED = 1 ]; then xcrun simctl shutdown "$UDID" || true; fi
+fi
+grep 'VFCHECK|' $LOG || true
+'@)
+      Test-SelfTest 'iOS' $out
    }
 }
 
