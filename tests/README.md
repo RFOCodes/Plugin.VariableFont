@@ -64,9 +64,10 @@ current branch with `origin/main` (what GitHub would test):
 - the version guard (package files changed => `<Version>` bumped)
 - Windows: unit, integration and Windows rendering tests
 - Mac over SSH: unit and integration tests, the test host for Android (.NET 10) and iOS / Mac Catalyst (.NET 8),
-  and the full NuGet package (`build-nuget.sh`)
-- with `-Devices`: the on-device self-test on the Android emulator, Mac Catalyst and iOS: on the iPhone connected to
-  the Mac when `VF_IOS_CODESIGN_KEY` is set, otherwise on the iOS simulator
+  the full NuGet package (`build-nuget.sh`), and the test host for .NET 11 (Android, iOS, Mac Catalyst) restored from
+  that package, checking that each platform gets the package's `net11.0` build
+- with `-Devices`: the on-device self-test on the Android emulator, Mac Catalyst (.NET 10, and .NET 11 from the package)
+  and iOS: on the iPhone connected to the Mac when `VF_IOS_CODESIGN_KEY` is set, otherwise on the iOS simulator
 
 When everything passes it pushes the branch and creates a `local-verification` commit status on the head commit,
 naming the `main` commit it was verified against. The `local-verification` job in `tests.yml` and `release.yml`
@@ -82,8 +83,8 @@ pwsh scripts/verify-local.ps1 -NoPush    # checks only
 ```
 
 The Mac is set with `VF_MAC_USER`, `VF_MAC_HOSTS` (comma-separated, the first that answers is used) and
-`VF_MAC_SSH_KEY`, usually in the git-ignored `scripts/verify-local.local.ps1`. The Mac needs the .NET 8 and 10 SDKs
-with the MAUI workloads, JDK 17 and the Android SDK with API 34.
+`VF_MAC_SSH_KEY`, usually in the git-ignored `scripts/verify-local.local.ps1`. The Mac needs the .NET 8, 10
+and 11 SDKs with the MAUI workloads, Xcode 27 (selected) for .NET 11, JDK 17 and the Android SDK with API 34 and 37.
 
 ## Local commands
 

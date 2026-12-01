@@ -15,7 +15,7 @@ Steps:
   3. The version guard (package files changed => <Version> bumped).
   4. Windows: unit, integration and Windows rendering tests.
   5. Mac: unit and integration tests, the test host for Android (.NET 10) and iOS / Mac Catalyst (.NET 8),
-     and the full NuGet package (build-nuget.sh).
+     the full NuGet package (build-nuget.sh), and the test host for .NET 11 built from that package.
   6. -Devices: the on-device self-test on the Android emulator, Mac Catalyst and iOS (the iPhone connected to the
      Mac, or the iOS simulator when none is).
   7. Pushes the branch and creates the `local-verification` status on its head commit.
@@ -279,6 +279,38 @@ Invoke-Step 'Mac: NuGet package (build-nuget.sh)' {
    Invoke-Mac 'bash ./build-nuget.sh > /tmp/vf-verify-package.log 2>&1 || { tail -n 60 /tmp/vf-verify-package.log; exit 1; }; tail -n 3 /tmp/vf-verify-package.log'
 }
 
+# The package's net11.0 build, as a .NET 11 app gets it: the test host restores the package just built, with its own
+# package folder so a package left from an earlier run with the same version is never used.
+$net11Package = @'
+VERSION=$(grep -m1 '<Version>' Plugin.VariableFont/Plugin.VariableFont.csproj | sed 's/.*<Version>\(.*\)<\/Version>.*/\1/' | tr -d '[:space:]')
+export NUGET_PACKAGES=$HOME/.vf-verify-nuget
+rm -rf "$NUGET_PACKAGES/plugin.variablefont"
+cp global.json global.json.verify
+trap 'mv -f global.json.verify global.json' EXIT
+SDK11=$(dotnet --list-sdks | awk '/^11\./ { print $1 }' | tail -n1)
+printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$SDK11" > global.json
+NET11=(-p:VFTestTfm=net11.0 "-p:VFPackageVersion=$VERSION" "-p:RestoreAdditionalProjectSources=$PWD/Plugin.VariableFont/bin/Release")
+
+'@
+
+Invoke-Step 'Mac: test host for Android, iOS and Mac Catalyst (.NET 11, from the package)' {
+   Invoke-Mac ($net11Package + @'
+for TFM in net11.0-android net11.0-ios net11.0-maccatalyst; do
+  dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f $TFM "${NET11[@]}" -v q
+done
+# Each platform restored the package's own net11.0 build.
+python3 -c '
+import json, sys
+targets = json.load(open("tests/Plugin.VariableFont.TestHost/obj/project.assets.json"))["targets"]
+for tfm in ("net11.0-android", "net11.0-ios", "net11.0-maccatalyst"):
+    lib = next(k for k in targets[tfm] if k.startswith("Plugin.VariableFont/"))
+    dll = list(targets[tfm][lib]["compile"])[0]
+    print(tfm, "->", dll)
+    if not dll.startswith(f"lib/{tfm}/"):
+        sys.exit(f"{tfm} restored {dll}")'
+'@)
+}
+
 if ($Devices) {
    Invoke-Step 'Mac Catalyst: on-device self-test' {
       $xcode = if ($env:VF_MAC_XCODE_NET10) { $env:VF_MAC_XCODE_NET10 } else { '/Applications/Xcode-26.6.0.app' }
@@ -294,6 +326,21 @@ pkill -f 'Plugin.VariableFont.TestHost.app/Contents/MacOS' || true
 grep 'VFCHECK|' $LOG || true
 '@)
       Test-SelfTest 'Mac Catalyst' $out
+   }
+
+   Invoke-Step 'Mac Catalyst: on-device self-test (.NET 11, from the package)' {
+      $out = Invoke-Mac ($net11Package + @'
+APP=tests/Plugin.VariableFont.TestHost/bin/Debug/net11.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app
+LOG=/tmp/vf-verify-maccatalyst-net11.log
+dotnet build tests/Plugin.VariableFont.TestHost -f net11.0-maccatalyst "${NET11[@]}" -p:VFSelfTest=true -p:RuntimeIdentifier=maccatalyst-arm64 -v q >&2
+pkill -f 'Plugin.VariableFont.TestHost.app/Contents/MacOS' || true
+rm -f $LOG
+open -n --stdout $LOG --stderr $LOG "$APP" < /dev/null
+for i in {1..60}; do grep -q 'VFCHECK|END|' $LOG 2>/dev/null && break; sleep 2; done
+pkill -f 'Plugin.VariableFont.TestHost.app/Contents/MacOS' || true
+grep 'VFCHECK|' $LOG || true
+'@)
+      Test-SelfTest 'Mac Catalyst (.NET 11)' $out
    }
 }
 
