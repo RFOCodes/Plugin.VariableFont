@@ -12,6 +12,11 @@ public static partial class CustomRadioButtonHandler
          "VariableRadioButtonSettings",
          h => h.PlatformView as Android.Widget.TextView);
 
+   // Explicit static constructor: without it the class is beforefieldinit and the runtime may defer the
+   // field initializer until the field is read (CoreCLR on .NET 11 Android does), so Settings() would
+   // return without registering the mapping.
+   static CustomRadioButtonHandler() { }
+
    public static void Settings() { }
    public static void Apply(IRadioButtonHandler handler, RadioButton view) => _apply(handler, view);
 }

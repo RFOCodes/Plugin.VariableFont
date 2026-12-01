@@ -12,6 +12,11 @@ public static partial class CustomDatePickerHandler
          "VariableDatePickerSettings",
          h => h.PlatformView as Android.Widget.TextView);
 
+   // Explicit static constructor: without it the class is beforefieldinit and the runtime may defer the
+   // field initializer until the field is read (CoreCLR on .NET 11 Android does), so Settings() would
+   // return without registering the mapping.
+   static CustomDatePickerHandler() { }
+
    public static void Settings() { }
    public static void Apply(IDatePickerHandler handler, DatePicker view) => _apply(handler, view);
 }
