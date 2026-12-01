@@ -339,12 +339,24 @@ else
   echo "No iPhone connected: running the self-test on the iOS simulator." >&2
   APP=tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
   dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-ios -p:VFSelfTest=true -p:RuntimeIdentifier=iossimulator-arm64 -v q >&2
-  # The newest iPhone simulator of the newest iOS runtime this Xcode has.
+  # An iPhone simulator on the newest plain iOS runtime (iOS-<major>-<minor>, not a device-specific one) that is
+  # not newer than this Xcode's simulator SDK; plain "iPhone <number>" models first.
+  SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
   UDID=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
+import json, re, sys
+sdk = [int(p) for p in sys.argv[1].split(".")[:2]]
 devices = json.load(sys.stdin)["devices"]
-runtimes = sorted((r for r in devices if ".iOS-" in r), key=lambda r: [int(p) for p in r.split(".iOS-")[1].split("-")], reverse=True)
-print(next(d["udid"] for r in runtimes for d in reversed(devices[r]) if d["name"].startswith("iPhone")))')
+runtimes = []
+for key in devices:
+    match = re.search(r"\.iOS-(\d+)-(\d+)$", key)
+    if match and [int(match[1]), int(match[2])] <= sdk:
+        runtimes.append(([int(match[1]), int(match[2])], key))
+for _, key in sorted(runtimes, reverse=True):
+    phones = [d for d in devices[key] if d["name"].startswith("iPhone")]
+    phones.sort(key=lambda d: re.fullmatch(r"iPhone \d+", d["name"]) is None)
+    if phones:
+        print(phones[0]["udid"]); break' "$SDK")
+  if [ -z "$UDID" ]; then echo "No iPhone simulator for iOS $SDK or older." >&2; exit 1; fi
   BOOTED=0
   if ! xcrun simctl list devices | grep "$UDID" | grep -q Booted; then xcrun simctl boot "$UDID"; BOOTED=1; fi
   xcrun simctl bootstatus "$UDID" -b > /dev/null
