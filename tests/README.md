@@ -98,6 +98,50 @@ dotnet test tests/Plugin.VariableFont.Tests.Windows/Plugin.VariableFont.Tests.Wi
 Builds the Windows test host, runs it in self-test mode (a window opens for about 20 seconds) and reports each check.
 Set `VF_WINDOWS_TESTHOST_EXE` to test another build of the host.
 
+### On-device self-test (Android, iOS, macCatalyst)
+
+Building the test host with `-p:VFSelfTest=true` starts `SelfTest/DeviceSelfTestPage.cs` instead of the Shell. It
+reads the native views and prints one `VFCHECK|PASS|...` or `VFCHECK|FAIL|...` line per check, then
+`VFCHECK|END|passed/total`. Covered: Picker field and item list, placeholders, and (`DeviceChromeSelfTest*.cs`,
+with the pages in `ChromeFixtures.cs`) the NavigationPage title before and after a push, toolbar item text and
+icons, TabbedPage tab labels (TabbedPage and per-page fonts) and icons, the Shell flyout icon (including that the
+button still opens the flyout on Android) and search box, AutoOpticalSize (auto equals an explicit `opsz` at the
+same size and differs from `opsz` 9), `AnimateVariableFontAsync` (an intermediate and the final weight) and an
+Html label. The Windows self-test covers the same chrome checks.
+
+```bash
+# Android (device or emulator)
+dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-android -p:VFSelfTest=true -p:EmbedAssembliesIntoApk=true
+adb install -r tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-android/com.rafacodes.plugin.variablefont.testhost-Signed.apk
+adb logcat -c && adb shell monkey -p com.rafacodes.plugin.variablefont.testhost -c android.intent.category.LAUNCHER 1
+adb logcat -d | grep VFCHECK
+
+# iOS simulator
+dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-ios -p:VFSelfTest=true -p:RuntimeIdentifier=iossimulator-arm64
+xcrun simctl install booted tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
+xcrun simctl launch --console-pty booted com.rafacodes.plugin.variablefont.testhost | grep VFCHECK
+
+# macCatalyst
+dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-maccatalyst -p:VFSelfTest=true -p:RuntimeIdentifier=maccatalyst-arm64
+tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app/Contents/MacOS/Plugin.VariableFont.TestHost | grep VFCHECK
+```
+
+On a physical iPhone, launch with `xcrun devicectl device process launch --console --device <udid> com.rafacodes.plugin.variablefont.testhost`.
+
+### .NET 8 - 11 matrix
+
+The host builds for another .NET version with `-p:VFTestTfm=net8.0|net9.0|net11.0` (MAUI 8.0.100 / 9.0.0 / 11.0.0), and
+can use the packed library instead of the project with `-p:VFPackageVersion=<version>
+-p:RestoreAdditionalProjectSources=<folder with the .nupkg>` (build it with `build-nuget.sh`). Use the matching SDK
+through `global.json` (8.0.x for net8.0, 11.0.x for net11.0, which also needs Xcode 27.2 and Android API 37).
+
+```bash
+dotnet build tests/Plugin.VariableFont.TestHost -f net11.0-android -p:VFTestTfm=net11.0 -p:VFSelfTest=true   -p:VFPackageVersion=1.0.10 -p:RestoreAdditionalProjectSources=$PWD/Plugin.VariableFont/bin/Release
+```
+
+On Windows, MAUI 8 / 9 builds of the host are written to `win10-x64`. The MAUI 8 Windows host sometimes crashes at
+start-up inside WinUI, with or without the plugin; run it again.
+
 ### Device tests
 
 Required environment variables depend on the target platform:

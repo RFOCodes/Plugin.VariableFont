@@ -11,7 +11,7 @@ internal static class VariationAxes
       new("wght", VariationAxisStringBuilder.ResolveWeight(VariableFont.GetWeight(source))),
       new("wdth", VariationAxisStringBuilder.ResolveWidth(VariableFont.GetWidth(source))),
       new("FILL", VariableFont.GetFill(source)),
-      new("opsz", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetOpticalSize(source))),
+      new("opsz", VariableFont.EffectiveOpticalSize(source)),
       new("GRAD", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetGrade(source))),
       new("slnt", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetSlant(source))),
       new("CRSV", VariationAxisStringBuilder.ToNullableSingle(VariableFont.GetCursive(source))),

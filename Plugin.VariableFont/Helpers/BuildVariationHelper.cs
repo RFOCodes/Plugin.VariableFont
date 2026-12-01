@@ -154,7 +154,7 @@ public static class BuildVariationHelper<T> where T: BindableObject
          [_wdthTag] = (ResolveWidth, nameof(VariableFont.WidthProperty).Replace("Property", "")),
          [_fillTag] = (s => VariableFont.GetFill(s) is bool b ? (b ? 1f : 0f) : null,
             nameof(VariableFont.FillProperty).Replace("Property", "")),
-         [_opszTag] = (s => ToFloat(VariableFont.GetOpticalSize(s)),
+         [_opszTag] = (s => VariableFont.EffectiveOpticalSize(s),
             nameof(VariableFont.OpticalSizeProperty).Replace("Property", "")),
          [_gradTag] = (s => ToFloat(VariableFont.GetGrade(s)), nameof(VariableFont.GradeProperty).Replace("Property", "")),
          [_slntTag] = (s => ToFloat(VariableFont.GetSlant(s)), nameof(VariableFont.SlantProperty).Replace("Property", "")),

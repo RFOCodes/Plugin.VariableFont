@@ -84,6 +84,30 @@ public class SpanTests
    public void Check(string name) => SelfTestReport.AssertPassed(name);
 }
 
+public class NavigationChromeTests
+{
+   [WindowsTheory]
+   [InlineData("Navigation.Title.FontFamily")]
+   [InlineData("Navigation.Title.FontWeight")]
+   [InlineData("Navigation.Title.FontSize")]
+   [InlineData("Navigation.Title.AfterPush")]
+   [InlineData("Toolbar.Text.FontFamily")]
+   [InlineData("Toolbar.Text.FontWeight")]
+   [InlineData("Toolbar.Text.PlainUntouched")]
+   [InlineData("Toolbar.Icon.Variable")]
+   [InlineData("Toolbar.Icon.Rendered")]
+   [InlineData("Tabs.FromTabbedPage.FontFamily")]
+   [InlineData("Tabs.FromTabbedPage.FontWeight")]
+   [InlineData("Tabs.PageOverride")]
+   [InlineData("Tabs.Icon.Variable")]
+   [InlineData("SearchHandler.FontFamily")]
+   [InlineData("SearchHandler.FontWeight")]
+   [InlineData("Shell.FlyoutIcon.Variable")]
+   [InlineData("Html.Label.FontFamily")]
+   [InlineData("Animation.Weight")]
+   public void Check(string name) => SelfTestReport.AssertPassed(name);
+}
+
 public class SelfTestTests
 {
    [WindowsTheory]
