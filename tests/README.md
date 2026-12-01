@@ -98,6 +98,31 @@ dotnet test tests/Plugin.VariableFont.Tests.Windows/Plugin.VariableFont.Tests.Wi
 Builds the Windows test host, runs it in self-test mode (a window opens for about 20 seconds) and reports each check.
 Set `VF_WINDOWS_TESTHOST_EXE` to test another build of the host.
 
+### On-device self-test (Android, iOS, macCatalyst)
+
+Building the test host with `-p:VFSelfTest=true` starts `SelfTest/DeviceSelfTestPage.cs` instead of the Shell. It
+reads the native views (Picker field and item list, placeholders) and prints one `VFCHECK|PASS|...` or
+`VFCHECK|FAIL|...` line per check, then `VFCHECK|END|passed/total`.
+
+```bash
+# Android (device or emulator)
+dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-android -p:VFSelfTest=true -p:EmbedAssembliesIntoApk=true
+adb install -r tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-android/com.rafacodes.plugin.variablefont.testhost-Signed.apk
+adb logcat -c && adb shell monkey -p com.rafacodes.plugin.variablefont.testhost -c android.intent.category.LAUNCHER 1
+adb logcat -d | grep VFCHECK
+
+# iOS simulator
+dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-ios -p:VFSelfTest=true -p:RuntimeIdentifier=iossimulator-arm64
+xcrun simctl install booted tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-ios/iossimulator-arm64/Plugin.VariableFont.TestHost.app
+xcrun simctl launch --console-pty booted com.rafacodes.plugin.variablefont.testhost | grep VFCHECK
+
+# macCatalyst
+dotnet build tests/Plugin.VariableFont.TestHost -f net10.0-maccatalyst -p:VFSelfTest=true -p:RuntimeIdentifier=maccatalyst-arm64
+tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-maccatalyst/maccatalyst-arm64/Plugin.VariableFont.TestHost.app/Contents/MacOS/Plugin.VariableFont.TestHost | grep VFCHECK
+```
+
+On a physical iPhone, launch with `xcrun devicectl device process launch --console --device <udid> com.rafacodes.plugin.variablefont.testhost`.
+
 ### Device tests
 
 Required environment variables depend on the target platform:

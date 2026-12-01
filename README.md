@@ -215,6 +215,8 @@ Support:
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 
+> **Picker item lists:** the list a `Picker` opens uses the Picker's variable font too — the wheel on iOS and the dialog (title and rows) on Android. macCatalyst shows its own alert with the system font. The date and time dialogs of `DatePicker` / `TimePicker` on Android and the iOS date wheels are drawn by the system and keep the system font; the field itself uses the variable font.
+
 > **Android:** Variable font support requires **API level 26 (Android 8.0 Oreo)** or higher. On lower API levels the plugin no-ops silently. Memory use of animated axes is capped — see [Memory on Android](#memory-on-android).
 
 > **Windows:** WinUI 3 renders text through DirectWrite, which interpolates a variable font only along the standard `wght` (**Weight**), `wdth` (**Width**), `ital` (**Italic**) and `slnt` (**Slant**) axes — plus the `FontFamily` / `FontSize` overrides. In text controls (Shell text included) every other custom axis (Grade, Roundness, Monospace, …) cannot be set through the WinUI text stack and is **ignored**, with a one-time warning emitted per axis to the debug output. `FontImageSource` glyphs (in `Image`, `ImageButton`, `Button` and Shell icons) are rendered by the plugin with **every** axis applied. Shell support covers the title, the flyout items and the navigation strips MAUI uses as tabs. A variable Shell tab icon is shown as an image in the icon's `Color` (white or black for the app theme when unset), so it does not follow WinUI's selected / pointer-over icon colours.
@@ -281,8 +283,8 @@ The plugin exposes all registered OpenType variation axes as attached properties
 | `ThinStroke` | `YTRA` | 116 | -1000 – 2000 | 1 |
 | `CounterWidth` | `XOPQ` | 400 | -1000 – 2000 | 1 |
 | `ShadowLength` | `SHDL` | 50 | 0 – 100 | 0.1 |
-| `EdgeHighlight` ⚠️ | `EDHL` | 12 | 0 – 1000 | 1 |
-| `ExtrusionDepth` ⚠️ | `EXTD` | 100 | 0 – 1000 | 1 |
+| `EdgeHighlight` ⚠️ | `EHLT` | 12 | 0 – 1000 | 1 |
+| `ExtrusionDepth` ⚠️ | `EDPT` | 100 | 0 – 1000 | 1 |
 | `HorizontalElementAlignment` | `HELA` | 0 | -100 – 100 | 1 |
 | `VerticalElementAlignment` | `VELA` | 0 | -100 – 100 | 1 |
 | `RotationInX` | `ROTX` | 0 | -180 – 180 | 1 |
@@ -296,8 +298,8 @@ The plugin exposes all registered OpenType variation axes as attached properties
 | `VerticalPositionOfPaint1` | `vps1` | 0 | -100 – 100 | 1 |
 | `VerticalPositionOfPaint2` | `vps2` | 0 | -100 – 100 | 1 |
 
-> **⚠️ `EdgeHighlight`:** Does not function as expected on iOS and macCatalyst due to platform rendering limitations.
-> **⚠️ `ExtrusionDepth`:** Does not function as expected on iOS and macCatalyst due to platform rendering limitations.
+> **⚠️ `EdgeHighlight`:** Has no visible effect on iOS (checked on iOS 18 and iOS 26): the axis value reaches the font, but iOS draws the colour layers of fonts such as Nabla without it. It works on macCatalyst, Android and Windows.
+> **⚠️ `ExtrusionDepth`:** Has no visible effect on iOS (checked on iOS 18 and iOS 26), for the same reason as `EdgeHighlight`. It works on macCatalyst, Android and Windows.
 
 Not all axes are available in all fonts. The plugin passes only the axes that the font actually supports — unsupported axes are silently ignored at the platform level.
 
