@@ -6,8 +6,27 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+  statuses: read
+
 jobs:
+  # Skips the jobs below when scripts/verify-local.ps1 already ran them on this exact merge (maintainer only).
+  local-verification:
+    runs-on: ubuntu-latest
+    outputs:
+      verified: ${{ steps.gate.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+
+      - id: gate
+        uses: ./.github/actions/local-verification
+
   unit-and-integration:
+    needs: local-verification
+    if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +48,8 @@ jobs:
         run: dotnet test tests/Plugin.VariableFont.Tests.Integration/Plugin.VariableFont.Tests.Integration.csproj --no-restore
 
   host-build-smoke:
+    needs: local-verification
+    if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +94,8 @@ jobs:
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -p:BuildNet8=true
 
   windows-rendering:
+    needs: local-verification
+    if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
