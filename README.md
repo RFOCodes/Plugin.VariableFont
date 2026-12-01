@@ -283,8 +283,8 @@ The plugin exposes all registered OpenType variation axes as attached properties
 | `ThinStroke` | `YTRA` | 116 | -1000 – 2000 | 1 |
 | `CounterWidth` | `XOPQ` | 400 | -1000 – 2000 | 1 |
 | `ShadowLength` | `SHDL` | 50 | 0 – 100 | 0.1 |
-| `EdgeHighlight` ⚠️ | `EDHL` | 12 | 0 – 1000 | 1 |
-| `ExtrusionDepth` ⚠️ | `EXTD` | 100 | 0 – 1000 | 1 |
+| `EdgeHighlight` ⚠️ | `EHLT` | 12 | 0 – 1000 | 1 |
+| `ExtrusionDepth` ⚠️ | `EDPT` | 100 | 0 – 1000 | 1 |
 | `HorizontalElementAlignment` | `HELA` | 0 | -100 – 100 | 1 |
 | `VerticalElementAlignment` | `VELA` | 0 | -100 – 100 | 1 |
 | `RotationInX` | `ROTX` | 0 | -180 – 180 | 1 |
