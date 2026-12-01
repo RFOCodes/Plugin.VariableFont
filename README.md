@@ -417,7 +417,7 @@ On Windows, `FontImageSource` icons support **every** axis (including `Fill`, `G
 
 ## Requirements
 
-- .NET MAUI 8, 9, 10 or 11. .NET 11 projects use the package's .NET 10 build and need version 1.0.9 or later: earlier versions leave Entry, Editor, Button, RadioButton and the pickers without the variable font on .NET 11.
+- .NET MAUI 8, 9, 10 or 11. .NET 11 projects use the package's .NET 10 build and need version 1.0.11 or later: earlier versions leave Entry, Editor, Button, RadioButton and the pickers without the variable font on .NET 11.
 - iOS 16.0+
 - macCatalyst 16.0+
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering

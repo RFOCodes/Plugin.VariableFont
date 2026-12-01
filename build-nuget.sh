@@ -3,7 +3,8 @@ set -e
 cd "$(dirname "$0")"
 
 PROJECT="Plugin.VariableFont/Plugin.VariableFont.csproj"
-OUTPUT="$(pwd)/Plugin.VariableFont/bin/Release"
+ROOT="$(pwd)"
+OUTPUT="$ROOT/Plugin.VariableFont/bin/Release"
 VERSION=$(grep -m1 '<Version>' "$PROJECT" | sed 's/.*<Version>\(.*\)<\/Version>.*/\1/' | tr -d '[:space:]')
 NUPKG="$OUTPUT/Plugin.VariableFont.$VERSION.nupkg"
 SDK8_VERSION="8.0.428"
@@ -65,11 +66,19 @@ done
 
 # Update the embedded .nuspec to add net8 dependency groups
 NUSPEC=$(find extracted -maxdepth 1 -name "*.nuspec" | head -1)
-python3 - "$NUSPEC" "$OUTPUT" << 'PYEOF'
-import sys, os, glob
+python3 - "$NUSPEC" "$OUTPUT" "$ROOT/$PROJECT" << 'PYEOF'
+import sys, os, glob, re
 from xml.etree import ElementTree as ET
 
-nuspec_path, output_dir = sys.argv[1], sys.argv[2]
+nuspec_path, output_dir, project_path = sys.argv[1], sys.argv[2], sys.argv[3]
+
+# Versions the net8 targets are compiled against: the PackageReferences conditioned on net8.0 in the csproj.
+project = ET.parse(project_path).getroot()
+net8_versions = {
+    ref.get('Include'): ref.get('Version')
+    for ref in project.iter('PackageReference')
+    if 'net8.0' in (ref.get('Condition') or '') and ref.get('Include') and ref.get('Version')
+}
 NS = 'http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd'
 ET.register_namespace('', NS)
 
@@ -100,11 +109,12 @@ for tfm in lib_tfms:
     for dep in template_deps:
         new_dep = ET.SubElement(group, dep.tag)
         new_dep.attrib.update(dep.attrib)
-        # Use 8.0.0 as minimum — csproj targets 8.* so any 8.x is acceptable.
-        # Avoid copying the net9/net10 patch number (e.g. 9.0.120 has no 8.x equivalent).
-        ver = new_dep.get('version', '')
-        if ver.startswith('9.') or ver.startswith('10.'):
-            new_dep.set('version', '8.0.0')
+        # The net8 build needs the version it was compiled against (a lower minimum would let apps restore a
+        # MAUI 8 release that lacks APIs the library uses).
+        dep_id = new_dep.get('id')
+        if dep_id not in net8_versions:
+            sys.exit(f'No net8.0 PackageReference for {dep_id} in {project_path}')
+        new_dep.set('version', net8_versions[dep_id])
     deps.insert(0, group)
     print(f'  Added dependency group: {tfm}')
 
