@@ -52,6 +52,24 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       }
    }
 
+   /// <summary>
+   /// Like <see cref="Apply"/> for a TextBlock, but only writes the properties whose value differs.
+   /// Used by the Shell chrome pass, which runs after layout: rewriting equal values (a new FontFamily
+   /// instance in particular) would invalidate the layout and loop.
+   /// </summary>
+   internal static void ApplyIfChanged(T source, TextBlock tb, IMauiContext? context = null, double? sizeOverride = null)
+   {
+      WindowsAxisWarner.WarnUnsupported(source);
+      var r = Resolve(source, context);
+      if (sizeOverride is > 0) r = r with { Size = sizeOverride };
+
+      if (r.Family is not null && tb.FontFamily?.Source != r.Family.Source) tb.FontFamily = r.Family;
+      if (r.Size is { } sz && tb.FontSize != sz) tb.FontSize = sz;
+      if (r.Weight is { } w && tb.FontWeight.Weight != w.Weight) tb.FontWeight = w;
+      if (r.Stretch is { } st && tb.FontStretch != st) tb.FontStretch = st;
+      if (r.Style is { } sy && tb.FontStyle != sy) tb.FontStyle = sy;
+   }
+
    public static void ApplyToTextElement(T source, TextElement element, IMauiContext? context = null)
    {
       WindowsAxisWarner.WarnUnsupported(source);
@@ -115,7 +133,7 @@ internal static class WindowsFontApplier<T> where T : BindableObject
    }
 
    // Maps an OpenType wdth value (25–200) to the nearest WinUI FontStretch bucket.
-   private static WUTFontStretch MapStretch(float width) => width switch
+   internal static WUTFontStretch MapStretch(float width) => width switch
    {
       <= 56f => WUTFontStretch.UltraCondensed,   // 50
       <= 68f => WUTFontStretch.ExtraCondensed,   // 62.5

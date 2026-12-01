@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Plugin.VariableFont.Tests.Windows/Plugin.VariableFont.Tests.Windows.csproj" />
+  </Folder>
   <Project Path="Plugin.VariableFont.Sample/Plugin.VariableFont.Sample.csproj">
     <BuildDependency Project="Plugin.VariableFont/Plugin.VariableFont.csproj" />
   </Project>

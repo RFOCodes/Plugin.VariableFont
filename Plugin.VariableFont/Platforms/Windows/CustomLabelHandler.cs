@@ -10,12 +10,19 @@ public static partial class CustomLabelHandler
 {
    public static void Settings()
    {
-      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("Font", (handler, view) =>
+      static void Mapped(ILabelHandler handler, ILabel view)
       {
          if (view is not Label label) return;
          if (!VariableFont.HasAnyProperty(label) && !VariableFont.HasAnySpanProperty(label)) return;
          ApplyToView(handler, label);
-      });
+      }
+
+      // "Font" is mapped before "Text", so on the first update the formatted Label's Inlines do not
+      // exist yet when it runs (and MAUI recreates them afterwards). A new key is appended after
+      // every built-in one, so it runs once the Runs are in place. "Font" still re-applies after
+      // MAUI resets the font at runtime; later text rebuilds are handled by LabelTextHook.
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("VariableFontSettings", Mapped);
+      Microsoft.Maui.Handlers.LabelHandler.Mapper.AppendToMapping("Font", Mapped);
    }
 
    public static void ApplyToView(ILabelHandler handler, Label label)

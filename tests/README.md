@@ -1,6 +1,6 @@
 # Test strategy
 
-The repository now has four layers of validation:
+The repository now has five layers of validation:
 
 1. `Plugin.VariableFont.Tests.Unit`
    - pure logic
@@ -24,7 +24,14 @@ The repository now has four layers of validation:
    - font-image glyphs
    - stable `AutomationId`s for device automation
 
-4. `Plugin.VariableFont.UITests.*`
+4. `Plugin.VariableFont.Tests.Windows`
+   - runs `Plugin.VariableFont.TestHost` on Windows with `VF_WINDOWS_SELFTEST=<folder>`
+   - the host's self-test (`Platforms/Windows/WindowsSelfTest.cs`) reads the native WinUI elements and renders them:
+     Shell title / tabs / flyout fonts and icons, FontImageSource axes (Weight, Fill, Grade, size, runtime changes),
+     Width and Weight interpolation on text, and spans before and after a text change
+   - every check becomes a test case; screenshots, the visual tree and `report.json` stay in the output folder
+
+5. `Plugin.VariableFont.UITests.*`
    - Appium/NUnit device tests by platform
    - Android, iOS, MacCatalyst, Windows
    - visual snapshot compare/approve workflow
@@ -42,15 +49,11 @@ The repository now has four layers of validation:
   - First local execution can trigger macOS authorization prompts for launching the host app or the Appium Mac2 stack. If that happens, approve the prompt and rerun the test command.
 
 - Windows
-  - General text controls are supported through WinUI font properties (`FontWeight`, `FontStretch`, `FontStyle`).
-  - Shell chrome is not supported:
-    - Shell title
-    - flyout item fonts
-    - Shell tab bar font overrides
-    - `ShellContent.Icon` variable-font icon overrides
-    - `FontSizeTabBar` on `FontImageSource`
-  - `FontImageSource` variable-font rendering is not supported on Windows, including Shell icons. WinUI rasterizes `FontImageSource` through its own glyph pipeline and does not expose a public variable-font axis hook.
-  - Because of these OS limitations, the Windows UI test suite skips Shell/flyout/tab bar snapshot assertions instead of treating them as regressions.
+  - Text controls are supported through WinUI font properties (`FontWeight`, `FontStretch`, `FontStyle`).
+  - `FontImageSource` (Image, ImageButton, Button, Shell icons) is rendered by the plugin with every axis.
+  - Shell title, flyout items, tab labels, `ShellContent.Icon` and `FontSizeTabBar` are supported.
+  - Coverage comes from `Plugin.VariableFont.Tests.Windows` (below) instead of the Appium snapshot suite, which
+    still skips Windows: the self-test checks the native WinUI font properties and compares rendered pixels.
 
 ## Local commands
 
@@ -85,6 +88,15 @@ On Windows:
 ```bash
 dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-windows10.0.19041.0
 ```
+
+### Windows rendering
+
+```bash
+dotnet test tests/Plugin.VariableFont.Tests.Windows/Plugin.VariableFont.Tests.Windows.csproj
+```
+
+Builds the Windows test host, runs it in self-test mode (a window opens for about 20 seconds) and reports each check.
+Set `VF_WINDOWS_TESTHOST_EXE` to test another build of the host.
 
 ### Device tests
 

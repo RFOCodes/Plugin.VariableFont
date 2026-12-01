@@ -71,3 +71,29 @@ jobs:
 
       - name: Build MacCatalyst host
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -p:BuildNet8=true
+
+  windows-rendering:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install MAUI workloads
+        run: dotnet workload install maui
+
+      - name: Run Windows rendering tests
+        env:
+          TMP: ${{ runner.temp }}
+          TEMP: ${{ runner.temp }}
+        run: dotnet test tests/Plugin.VariableFont.Tests.Windows/Plugin.VariableFont.Tests.Windows.csproj
+
+      - name: Upload self-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-selftest
+          path: ${{ runner.temp }}/vf-windows-selftest
+          if-no-files-found: ignore

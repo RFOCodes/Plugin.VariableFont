@@ -27,8 +27,8 @@ public abstract class VariableFontUiTestBase
       if (_platform == TestPlatform.Windows)
       {
          Assert.Ignore(
-            "Windows UI coverage for Shell title, flyout items, Shell tab bar and Shell FontImageSource icons is skipped. " +
-            "WinUI 3 does not expose the hooks required for VariableFont overrides on Shell chrome or FontImageSource rasterization.");
+            "The Appium snapshot suite does not run on Windows. Windows rendering (Shell chrome, FontImageSource axes, " +
+            "spans) is covered by tests/Plugin.VariableFont.Tests.Windows, which checks native WinUI properties and rendered pixels.");
       }
 
       var configuration = TestConfiguration.TryCreate(_platform);
@@ -115,6 +115,9 @@ public abstract class VariableFontUiTestBase
       var screenshot = Driver.GetScreenshot();
       return SnapshotVerifier.Verify(snapshotName, screenshot.AsByteArray, tolerancePercent);
    }
+
+   protected const string WindowsCoverageNote =
+      "Windows is covered by tests/Plugin.VariableFont.Tests.Windows (native WinUI properties and rendered pixels), not by this Appium snapshot suite.";
 
    protected void IgnoreOnWindowsShellChrome(string reason)
    {

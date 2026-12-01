@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Fixtures for the Windows self-test (Platforms/Windows/WindowsSelfTest.cs). Each pair differs only in
+     the variable font property under test, so a rendering difference proves the property is applied. -->
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vf="clr-namespace:Plugin.VariableFont;assembly=Plugin.VariableFont"
+             x:Class="Plugin.VariableFont.TestHost.Views.WindowsChecksPage"
+             Title="Checks">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="8">
+            <HorizontalStackLayout Spacing="8">
+                <!-- FontImageSource on Image: no variable font (MAUI default), weight 100, weight 700, fill 0 / 1, grade -->
+                <Image x:Name="IconPlain">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconThin">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="100" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconBold">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="700" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconFill0">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="400" vf:VariableFont.Fill="False" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconFill1">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="400" vf:VariableFont.Fill="True" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconGradeLow">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="400" vf:VariableFont.Grade="-25" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconGradeHigh">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="400" vf:VariableFont.Grade="200" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconSized">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="24" Color="White"
+                                         vf:VariableFont.FontSize="96" vf:VariableFont.Weight="400" />
+                    </Image.Source>
+                </Image>
+                <Image x:Name="IconRuntime">
+                    <Image.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="100" />
+                    </Image.Source>
+                </Image>
+            </HorizontalStackLayout>
+
+            <HorizontalStackLayout Spacing="8">
+                <ImageButton x:Name="ImageButtonPlain" BackgroundColor="Transparent">
+                    <ImageButton.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White" />
+                    </ImageButton.Source>
+                </ImageButton>
+                <ImageButton x:Name="ImageButtonBold" BackgroundColor="Transparent">
+                    <ImageButton.Source>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="700" vf:VariableFont.Fill="True" />
+                    </ImageButton.Source>
+                </ImageButton>
+                <Button x:Name="ButtonIconPlain" Text="" BackgroundColor="Transparent">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White" />
+                    </Button.ImageSource>
+                </Button>
+                <Button x:Name="ButtonIconBold" Text="" BackgroundColor="Transparent">
+                    <Button.ImageSource>
+                        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" Size="64" Color="White"
+                                         vf:VariableFont.Weight="700" vf:VariableFont.Fill="True" />
+                    </Button.ImageSource>
+                </Button>
+            </HorizontalStackLayout>
+
+            <!-- Text: width (wdth -> FontStretch) and weight on a Label, and spans -->
+            <HorizontalStackLayout Spacing="8">
+                <Label x:Name="WidthNarrow" Text="Wide text" FontFamily="GoogleSansFlex" FontSize="32"
+                       vf:VariableFont.Width="25" />
+                <Label x:Name="WidthNormal" Text="Wide text" FontFamily="GoogleSansFlex" FontSize="32"
+                       vf:VariableFont.Width="100" />
+                <Label x:Name="WidthWide" Text="Wide text" FontFamily="GoogleSansFlex" FontSize="32"
+                       vf:VariableFont.Width="151" />
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Spacing="8">
+                <Label x:Name="Weight300" Text="Weight" FontFamily="GoogleSansFlex" FontSize="32"
+                       vf:VariableFont.Weight="300" />
+                <Label x:Name="Weight350" Text="Weight" FontFamily="GoogleSansFlex" FontSize="32"
+                       vf:VariableFont.Weight="350" />
+                <Label x:Name="Weight400" Text="Weight" FontFamily="GoogleSansFlex" FontSize="32"
+                       vf:VariableFont.Weight="400" />
+            </HorizontalStackLayout>
+
+            <Label x:Name="SpansLabel" FontFamily="GoogleSansFlex" FontSize="32">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span x:Name="SpanThin" Text="Thin "
+                              vf:VariableFont.FontFamily="Fraunces"
+                              vf:VariableFont.Weight="100" />
+                        <Span Text="Bold "
+                              vf:VariableFont.Weight="900"
+                              vf:VariableFont.FontSize="40" />
+                        <Span Text="Plain" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
