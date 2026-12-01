@@ -423,6 +423,23 @@ On Windows, `FontImageSource` icons support **every** axis (including `Fill`, `G
 - Android API 26+ (Android 8.0 Oreo) for variable font rendering
 - Windows 10 build 19041+ (Windows App SDK / WinUI 3) — text: Weight, Width, Italic, Slant; `FontImageSource` icons: all axes
 
+
+### Tested versions
+
+Checked for this version with the on-device / in-app self-tests run against the packed library (see `tests/README.md`):
+
+| | .NET 8 | .NET 9 | .NET 10 | .NET 11 |
+|---|:---:|:---:|:---:|:---:|
+| Android (Galaxy S23) | ✅ | ✅ | ✅ | ✅ |
+| iOS (iPhone XS, iOS 18 / simulator, iOS 26) | ✅ | ✅ | ✅ | ✅ |
+| macCatalyst (macOS 26) | ✅ | ✅ ¹ | ✅ | ✅ |
+| Windows 11 | ⚠️ ² | ✅ | ✅ | ✅ |
+
+¹ MAUI 9 itself throws while creating a `TabbedPage` on macCatalyst (inside its `TabbedRenderer`), so tab styling cannot be exercised there; everything else passes.
+² On .NET 8 (Windows App SDK 1.5) WinUI does not interpolate variable fonts in text: `Weight` snaps to the font's named instances and `Width` has no effect. `FontImageSource` icons get every axis on all versions.
+
+> .NET 11 apps on iOS / macCatalyst need the UIKit scene lifecycle (`UIApplicationSceneManifest` + a `MauiUISceneDelegate`) and macCatalyst 17+ — requirements of the iOS / Mac Catalyst 27 SDK, not of this package.
+
 ---
 
 ## License

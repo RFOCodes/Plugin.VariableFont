@@ -9,6 +9,10 @@
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux')) and '$(BuildNet8)' != 'true'">$(TargetFrameworks);net10.0-ios;net10.0-maccatalyst</TargetFrameworks>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux')) and '$(BuildNet8)' == 'true'">$(TargetFrameworks);net8.0-ios;net8.0-maccatalyst</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+    <!-- -p:VFTestTfm=net8.0|net9.0|net11.0 builds the host for another .NET version (the .NET 8-11 matrix). -->
+    <TargetFrameworks Condition="'$(VFTestTfm)' != ''">$(VFTestTfm)-android</TargetFrameworks>
+    <TargetFrameworks Condition="'$(VFTestTfm)' != '' and !$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);$(VFTestTfm)-ios;$(VFTestTfm)-maccatalyst</TargetFrameworks>
+    <TargetFrameworks Condition="'$(VFTestTfm)' != '' and $([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);$(VFTestTfm)-windows10.0.19041.0</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <RootNamespace>Plugin.VariableFont.TestHost</RootNamespace>
@@ -26,11 +30,13 @@
 
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+    <!-- The Mac Catalyst 27 SDK (.NET 11) requires macOS Catalyst 17 or later. -->
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst' and $(TargetFramework.StartsWith('net11'))">17.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
-    <MtouchLink Condition="'$(BuildNet8)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">SdkOnly</MtouchLink>
-    <MtouchLink Condition="'$(BuildNet8)' == 'true' and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">SdkOnly</MtouchLink>
+    <MtouchLink Condition="('$(BuildNet8)' == 'true' or '$(VFTestTfm)' == 'net8.0') and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">SdkOnly</MtouchLink>
+    <MtouchLink Condition="('$(BuildNet8)' == 'true' or '$(VFTestTfm)' == 'net8.0') and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">SdkOnly</MtouchLink>
     <EmbedAssembliesIntoApk Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">true</EmbedAssembliesIntoApk>
     <AndroidPackageFormat Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">apk</AndroidPackageFormat>
   </PropertyGroup>
@@ -48,12 +54,21 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Maui.Controls" Version="8.0.3" Condition="$(TargetFramework.StartsWith('net8.0'))" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="8.0.100" Condition="$(TargetFramework.StartsWith('net8.0'))" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="9.0.0" Condition="$(TargetFramework.StartsWith('net9.0'))" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.0" Condition="$(TargetFramework.StartsWith('net10.0'))" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.0" Condition="$(TargetFramework.StartsWith('net11.0'))" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" Condition="$(TargetFramework.StartsWith('net8.0'))" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" Condition="$(TargetFramework.StartsWith('net9.0'))" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" Condition="!$(TargetFramework.StartsWith('net8.0')) and !$(TargetFramework.StartsWith('net9.0'))" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- -p:VFPackageVersion=x.y.z uses the packed plugin (as an app would) instead of the project; add the folder
+       holding the .nupkg with -p:RestoreAdditionalProjectSources=<folder>. -->
+  <ItemGroup Condition="'$(VFPackageVersion)' == ''">
     <ProjectReference Include="..\..\Plugin.VariableFont\Plugin.VariableFont.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(VFPackageVersion)' != ''">
+    <PackageReference Include="Plugin.VariableFont" Version="$(VFPackageVersion)" />
   </ItemGroup>
 </Project>

@@ -95,7 +95,12 @@ internal sealed partial class DeviceChromeSelfTest
                       ?? nav?.NavigationBar.StandardAppearance?.TitleTextAttributes?.Font;
       _check("Navigation.Title.Font", titleFont?.Name.Contains("Fraunces") == true && Wght(titleFont) == 900 && titleFont.PointSize == 26, Info(titleFont));
 
-      UIBarButtonItem? Button(string text) => Buttons(nav).FirstOrDefault(b => b.AccessibilityLabel == text || b.Title == text);
+      // MAUI's PrimaryToolbarItem keeps its ToolbarItem in "_item" (the accessibility label is not set by every MAUI version).
+      static string? ItemText(UIBarButtonItem b) =>
+         b.GetType().GetField("_item", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(b) is WeakReference<ToolbarItem> r && r.TryGetTarget(out var item)
+            ? item.Text
+            : null;
+      UIBarButtonItem? Button(string text) => Buttons(nav).FirstOrDefault(b => ItemText(b) == text || b.AccessibilityLabel == text || b.Title == text);
       var save = Button("Save")?.GetTitleTextAttributes(UIControlState.Normal)?.Font;
       // What is drawn: the label inside the navigation bar showing the item's text.
       static IEnumerable<UIView> Views(UIView root) => root.Subviews.SelectMany(v => new[] { v }.Concat(Views(v)));

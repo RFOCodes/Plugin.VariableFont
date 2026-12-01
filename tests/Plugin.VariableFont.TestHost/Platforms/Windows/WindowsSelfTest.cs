@@ -53,6 +53,11 @@ internal sealed class WindowsSelfTest
 
       var json = JsonSerializer.Serialize(test._checks, new JsonSerializerOptions { WriteIndented = true });
       await File.WriteAllTextAsync(Path.Combine(outputDir, "report.json"), json);
+
+      // Quit like a user closing the window (Environment.Exit from here crashes WinUI on MAUI 8's
+      // Windows App SDK); exit hard only if the app is still running a few seconds later.
+      Microsoft.Maui.Controls.Application.Current?.Quit();
+      await Task.Delay(5000);
       Environment.Exit(exitCode);
    }
 

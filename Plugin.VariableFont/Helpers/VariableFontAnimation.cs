@@ -14,7 +14,7 @@ namespace Plugin.VariableFont;
 public static class VariableFontAnimationExtensions
 {
    /// <summary>Animates <paramref name="property"/> on <paramref name="view"/> from one value to another.</summary>
-   /// <returns><c>true</c> if the animation was cancelled, as <see cref="ViewExtensions"/> animations do.</returns>
+   /// <returns><c>true</c> if the animation was cancelled, like MAUI's view animations (FadeTo, ScaleTo, ...).</returns>
    public static Task<bool> AnimateVariableFontAsync(
       this VisualElement view,
       BindableProperty property,

@@ -128,6 +128,20 @@ tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-maccatalyst/maccatalyst-arm
 
 On a physical iPhone, launch with `xcrun devicectl device process launch --console --device <udid> com.rafacodes.plugin.variablefont.testhost`.
 
+### .NET 8 - 11 matrix
+
+The host builds for another .NET version with `-p:VFTestTfm=net8.0|net9.0|net11.0` (MAUI 8.0.100 / 9.0.0 / 11.0.0), and
+can use the packed library instead of the project with `-p:VFPackageVersion=<version>
+-p:RestoreAdditionalProjectSources=<folder with the .nupkg>` (build it with `build-nuget.sh`). Use the matching SDK
+through `global.json` (8.0.x for net8.0, 11.0.x for net11.0, which also needs Xcode 27.2 and Android API 37).
+
+```bash
+dotnet build tests/Plugin.VariableFont.TestHost -f net11.0-android -p:VFTestTfm=net11.0 -p:VFSelfTest=true   -p:VFPackageVersion=1.0.10 -p:RestoreAdditionalProjectSources=$PWD/Plugin.VariableFont/bin/Release
+```
+
+On Windows, MAUI 8 / 9 builds of the host are written to `win10-x64`. The MAUI 8 Windows host sometimes crashes at
+start-up inside WinUI, with or without the plugin; run it again.
+
 ### Device tests
 
 Required environment variables depend on the target platform:

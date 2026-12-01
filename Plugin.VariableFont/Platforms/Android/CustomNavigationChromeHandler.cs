@@ -140,7 +140,7 @@ internal static class CustomNavigationChromeHandler
 
       if (VariableFont.GetFontSize(source) is > 0 and var size)
       {
-         var px = (float)(size * (context.Resources?.DisplayMetrics?.ScaledDensity ?? 1f));
+         var px = Android.Util.TypedValue.ApplyDimension(Android.Util.ComplexUnitType.Sp, (float)size, context.Resources?.DisplayMetrics);
          if (Math.Abs(view.TextSize - px) > 0.5f) view.SetTextSize(Android.Util.ComplexUnitType.Sp, (float)size);
       }
    }
