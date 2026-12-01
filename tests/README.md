@@ -55,6 +55,35 @@ The repository now has five layers of validation:
   - Coverage comes from `Plugin.VariableFont.Tests.Windows` (below) instead of the Appium snapshot suite, which
     still skips Windows: the self-test checks the native WinUI font properties and compares rendered pixels.
 
+## Local verification (maintainer)
+
+`scripts/verify-local.ps1` runs every check of the GitHub CI on the maintainer's machines, on the merge of the
+current branch with `origin/main` (what GitHub would test):
+
+- the branch merges into `origin/main` without conflicts
+- the version guard (package files changed => `<Version>` bumped)
+- Windows: unit, integration and Windows rendering tests
+- Mac over SSH: unit and integration tests, the test host for Android (.NET 10) and iOS / Mac Catalyst (.NET 8),
+  and the full NuGet package (`build-nuget.sh`)
+- with `-Devices`: the on-device self-test on the Android emulator and on Mac Catalyst
+
+When everything passes it pushes the branch and creates a `local-verification` commit status on the head commit,
+naming the `main` commit it was verified against. The `local-verification` job in `tests.yml` and `release.yml`
+then skips the macOS and Windows jobs, for the pull request and for the push to `main` after it is merged. The
+status only counts when the repository owner created it, it was verified against the same `main` commit, and it is
+on that exact head commit, so a new commit, a moved `main` or a contributor's pull request runs the full CI.
+`version-guard.yml` and tag builds (publishing to nuget.org) always run.
+
+```powershell
+pwsh scripts/verify-local.ps1            # checks, push, status
+pwsh scripts/verify-local.ps1 -Devices   # also the on-device self-tests
+pwsh scripts/verify-local.ps1 -NoPush    # checks only
+```
+
+The Mac is set with `VF_MAC_USER`, `VF_MAC_HOSTS` (comma-separated, the first that answers is used) and
+`VF_MAC_SSH_KEY`, usually in the git-ignored `scripts/verify-local.local.ps1`. The Mac needs the .NET 8 and 10 SDKs
+with the MAUI workloads, JDK 17 and the Android SDK with API 34.
+
 ## Local commands
 
 ### Unit

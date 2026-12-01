@@ -1,0 +1,73 @@
+name: Local verification
+description: >-
+  Tells whether the maintainer already ran the full test suite locally (scripts/verify-local.ps1) on this exact
+  merge, so the expensive jobs can be skipped. Never fails: any error means "not verified".
+outputs:
+  verified:
+    description: "'true' when the head commit has a successful local-verification status for the same main commit."
+    value: ${{ steps.check.outputs.verified }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        SHA: ${{ github.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        REPO: ${{ github.repository }}
+        OWNER: ${{ github.repository_owner }}
+        ACTOR: ${{ github.actor }}
+      run: |
+        set -uo pipefail
+        verified=false
+        head=""
+        base=""
+
+        case "$EVENT" in
+          pull_request)
+            head="$PR_HEAD"
+            base="$PR_BASE"
+            ;;
+          push)
+            # After a pull request is merged, main's new commit is a merge commit: first parent = main before the
+            # merge, second parent = the verified head of the pull request.
+            if [[ "$REF" == "refs/heads/main" ]]; then
+              parents=$(gh api "repos/$REPO/commits/$SHA" --jq '[.parents[].sha] | join(" ")' 2>/dev/null || true)
+              read -r -a list <<< "$parents"
+              if [[ ${#list[@]} -eq 2 ]]; then
+                base="${list[0]}"
+                head="${list[1]}"
+              fi
+            fi
+            ;;
+        esac
+
+        if [[ -n "$head" && -n "$base" ]]; then
+          # verify-local.ps1 pushes the branch and creates the status a few seconds later; when the owner's push
+          # starts this run, give the status a moment to appear.
+          attempts=1
+          if [[ "$EVENT" == "pull_request" && "$ACTOR" == "$OWNER" ]]; then attempts=6; fi
+
+          for ((i = 1; i <= attempts; i++)); do
+            status=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" \
+              --jq '[.[] | select(.context == "local-verification")][0] | "\(.state)|\(.creator.login)|\(.description)"' \
+              2>/dev/null || true)
+            IFS='|' read -r state creator description <<< "$status"
+            if [[ "$state" == "success" && "$creator" == "$OWNER" && "$description" == *"$base"* ]]; then
+              verified=true
+              break
+            fi
+            if (( i < attempts )); then sleep 10; fi
+          done
+        fi
+
+        echo "verified=$verified" >> "$GITHUB_OUTPUT"
+        if [[ "$verified" == "true" ]]; then
+          echo "Verified locally by $OWNER: $head merged with main $base. Skipping the build and test jobs." | tee -a "$GITHUB_STEP_SUMMARY"
+        else
+          echo "No local verification for this commit and main (head '$head', main '$base'). Running the full CI." | tee -a "$GITHUB_STEP_SUMMARY"
+        fi

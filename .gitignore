@@ -15,3 +15,6 @@ tests/artifacts/
 
 # Local tool settings
 .claude/
+
+# Machine settings for scripts/verify-local.ps1
+scripts/verify-local.local.ps1
