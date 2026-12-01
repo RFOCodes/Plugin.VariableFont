@@ -101,8 +101,13 @@ Set `VF_WINDOWS_TESTHOST_EXE` to test another build of the host.
 ### On-device self-test (Android, iOS, macCatalyst)
 
 Building the test host with `-p:VFSelfTest=true` starts `SelfTest/DeviceSelfTestPage.cs` instead of the Shell. It
-reads the native views (Picker field and item list, placeholders) and prints one `VFCHECK|PASS|...` or
-`VFCHECK|FAIL|...` line per check, then `VFCHECK|END|passed/total`.
+reads the native views and prints one `VFCHECK|PASS|...` or `VFCHECK|FAIL|...` line per check, then
+`VFCHECK|END|passed/total`. Covered: Picker field and item list, placeholders, and (`DeviceChromeSelfTest*.cs`,
+with the pages in `ChromeFixtures.cs`) the NavigationPage title before and after a push, toolbar item text and
+icons, TabbedPage tab labels (TabbedPage and per-page fonts) and icons, the Shell flyout icon (including that the
+button still opens the flyout on Android) and search box, AutoOpticalSize (auto equals an explicit `opsz` at the
+same size and differs from `opsz` 9), `AnimateVariableFontAsync` (an intermediate and the final weight) and an
+Html label. The Windows self-test covers the same chrome checks.
 
 ```bash
 # Android (device or emulator)

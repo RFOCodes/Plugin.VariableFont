@@ -88,7 +88,7 @@ Apply variations to individual `Span` elements inside a `FormattedString`:
 </Label>
 ```
 
-Customize the Shell navigation bar title (iOS, macCatalyst and Android only):
+Customize the Shell navigation bar title:
 
 ```xml
 <Shell vf:VariableFont.FontFamily="GoogleSansFlex"
@@ -190,6 +190,81 @@ Support:
 - Android: supported
 - Windows: supported (MAUI shows the `ShellItem` sections as a navigation strip at the top of the window: that strip is the tab bar for `FontSizeTabBar`)
 
+### NavigationPage, TabbedPage and toolbar items
+
+Apps that do not use Shell get the same chrome styling:
+
+```xml
+<!-- Title bar of every page in this navigation stack -->
+<NavigationPage vf:VariableFont.FontFamily="Fraunces"
+                vf:VariableFont.FontSize="22"
+                vf:VariableFont.Weight="800" />
+
+<!-- Every tab label; a child page's own properties override it for its tab -->
+<TabbedPage vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.Weight="700">
+    <ContentPage Title="Home" vf:VariableFont.FontFamily="Workbench">
+        <ContentPage.IconImageSource>
+            <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe88a;" vf:VariableFont.Fill="True" />
+        </ContentPage.IconImageSource>
+    </ContentPage>
+</TabbedPage>
+
+<!-- Toolbar items: text and FontImageSource icons -->
+<ContentPage.ToolbarItems>
+    <ToolbarItem Text="Save" vf:VariableFont.FontFamily="GoogleSansFlex" vf:VariableFont.Weight="700" />
+    <ToolbarItem Text="Favorite">
+        <ToolbarItem.IconImageSource>
+            <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe87d;" vf:VariableFont.Fill="True" />
+        </ToolbarItem.IconImageSource>
+    </ToolbarItem>
+</ContentPage.ToolbarItems>
+```
+
+- The title uses the innermost `NavigationPage` with VariableFont properties on the visible page chain (a Shell title keeps the Shell's properties).
+- Tab icons use `FontSizeTabBar` when set. On iOS they keep the tab bar's selected / unselected tint.
+- Text styling needs `VariableFont.FontFamily` on iOS, macCatalyst and Android (the platform title / tab fonts are not resolvable as variable fonts otherwise).
+- Secondary (overflow menu) toolbar items keep the platform font.
+
+### Shell flyout icon and search box
+
+```xml
+<Shell>
+    <Shell.FlyoutIcon>
+        <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe5d2;" vf:VariableFont.Weight="300" />
+    </Shell.FlyoutIcon>
+</Shell>
+
+<ContentPage>
+    <Shell.SearchHandler>
+        <SearchHandler Placeholder="Search" vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.Weight="600" />
+    </Shell.SearchHandler>
+</ContentPage>
+```
+
+### Automatic optical size
+
+Fonts with an optical size axis (`opsz`) have designs drawn for small and large text. `AutoOpticalSize` sets `opsz` to the font size, so it follows `FontSize` (or `VariableFont.FontSize`, or a `FontImageSource`'s `Size`) without repeating the value. An explicit `OpticalSize` still wins.
+
+```xml
+<Label Text="Display" FontSize="72" vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.AutoOpticalSize="True" />
+```
+
+On Windows text controls cannot take `opsz` (see [Platform Support](#platform-support)); it applies to `FontImageSource` icons there.
+
+### Animating axes
+
+```csharp
+// 100 -> 900 over 600 ms; returns true if it was cancelled
+await label.AnimateVariableFontAsync(VariableFont.WeightProperty, 100, 900, 600, Easing.CubicInOut);
+
+// Elements that are not views (a FontImageSource, a Span) animate on a view's clock
+await page.AnimateVariableFontAsync(icon, VariableFont.FillProperty, 0, 1, 300);
+
+label.CancelVariableFontAnimation(VariableFont.WeightProperty);
+```
+
+The value is converted to the property's type (whole numbers for integer axes, `true` from 0.5 for on/off axes). On Android each distinct value is a separate typeface; see [Memory on Android](#memory-on-android) for how animated axes are bounded.
+
 ---
 
 ## Platform Support
@@ -212,6 +287,12 @@ Support:
 | `Shell` flyout / tab labels | ✅ | ✅ | ✅ | ✅ |
 | `ShellContent.Icon` with `FontImageSource` | ✅ | ✅ | ✅ | ✅ |
 | `FontImageSource` (`Image`, `ImageButton`, `Button`) | ✅ | ✅ | ✅ | ✅ |
+| `NavigationPage` title | ✅ | ✅ | ✅ | ✅ |
+| `TabbedPage` tab labels and `FontImageSource` icons | ✅ | ✅ | ✅ | ✅ |
+| `ToolbarItem` text and `FontImageSource` icon | ✅ | ✅ | ✅ | ✅ |
+| `Shell.FlyoutIcon` with `FontImageSource` | ✅ | ✅ | ✅ | ✅ |
+| `SearchHandler` (Shell search box) | ✅ | ✅ | ✅ | ✅ |
+| `Label` with `TextType="Html"` | ✅ | ✅ | ✅ | ✅ |
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 

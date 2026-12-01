@@ -70,6 +70,19 @@ internal static class WindowsFontApplier<T> where T : BindableObject
       if (r.Style is { } sy && tb.FontStyle != sy) tb.FontStyle = sy;
    }
 
+   /// <inheritdoc cref="ApplyIfChanged(T, TextBlock, IMauiContext?, double?)"/>
+   internal static void ApplyIfChanged(T source, Control control, IMauiContext? context = null)
+   {
+      WindowsAxisWarner.WarnUnsupported(source);
+      var r = Resolve(source, context);
+
+      if (r.Family is not null && control.FontFamily?.Source != r.Family.Source) control.FontFamily = r.Family;
+      if (r.Size is { } sz && control.FontSize != sz) control.FontSize = sz;
+      if (r.Weight is { } w && control.FontWeight.Weight != w.Weight) control.FontWeight = w;
+      if (r.Stretch is { } st && control.FontStretch != st) control.FontStretch = st;
+      if (r.Style is { } sy && control.FontStyle != sy) control.FontStyle = sy;
+   }
+
    public static void ApplyToTextElement(T source, TextElement element, IMauiContext? context = null)
    {
       WindowsAxisWarner.WarnUnsupported(source);

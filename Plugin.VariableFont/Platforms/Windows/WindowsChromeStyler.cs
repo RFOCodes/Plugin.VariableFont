@@ -7,36 +7,39 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Plugin.VariableFont.Helpers;
 using WFrame = Microsoft.UI.Xaml.Controls.Frame;
+using Page = Microsoft.Maui.Controls.Page;
 using WImage = Microsoft.UI.Xaml.Controls.Image;
 
 namespace Plugin.VariableFont;
 
 /// <summary>
-/// Applies variable fonts to the Shell chrome on Windows: the title, the flyout items and the
-/// navigation items MAUI shows as tabs, plus their FontImageSource icons.
+/// Applies variable fonts to a window's navigation chrome on Windows: the title, Shell flyout items, the
+/// navigation items MAUI shows as tabs (Shell and TabbedPage), toolbar items, the Shell flyout icon and
+/// search box, plus their FontImageSource icons.
 /// </summary>
 /// <remarks>
 /// <para>
-/// WinUI's NavigationView builds that chrome from templates and recycles the item containers, so
-/// there is no single place to set a font once. Instead, after every layout pass of the Shell's
-/// platform view the chrome is walked once (page content, hosted in a Frame, is skipped) and each
-/// text or icon element is matched to the MAUI item behind it through the item's view model
-/// (MAUI's NavigationViewItemViewModel.Data). Values are only written when they differ, so a pass that
-/// changes nothing does not trigger another layout.
+/// WinUI builds that chrome from templates (MauiToolbar, NavigationView, CommandBar) and recycles the
+/// containers, so there is no single place to set a font once. Instead, after every layout pass of the
+/// window the chrome is walked once (page content, hosted in a Frame, is skipped) and each element is
+/// matched to the MAUI element behind it: NavigationViewItems through their view model
+/// (MAUI's NavigationViewItemViewModel.Data), AppBarButtons through their DataContext (the ToolbarItem).
+/// Values are only written when they differ, so a pass that changes nothing does not trigger another
+/// layout.
 /// </para>
 /// <para>
-/// Mapping (same as Android / iOS): the Shell's properties style the title; a ShellItem,
-/// ShellSection, ShellContent or MenuItem styles its own text in the flyout and in the tab strip;
-/// on an icon <see cref="FontImageSource"/>, <c>FontSize</c> sizes the flyout icon and
-/// <c>FontSizeTabBar</c> the tab icon, and every axis is rendered through
-/// <see cref="WindowsGlyphRenderer"/>.
+/// Mapping (same as Android / iOS): the innermost NavigationPage with VariableFont properties, else the
+/// Shell, styles the title; a ShellItem, ShellSection, ShellContent, MenuItem, ToolbarItem or tab page
+/// styles its own text (a tab page falls back to its TabbedPage); on an icon
+/// <see cref="FontImageSource"/>, <c>FontSize</c> sizes the flyout icon and <c>FontSizeTabBar</c> the
+/// tab icon, and every axis is rendered through <see cref="WindowsGlyphRenderer"/>.
 /// </para>
 /// </remarks>
-internal static class WindowsShellStyler
+internal static class WindowsChromeStyler
 {
-   private sealed class ShellState
+   private sealed class WindowState
    {
-      public WeakReference<Shell> Shell = null!;
+      public WeakReference<Microsoft.Maui.Controls.Window> Window = null!;
       public FrameworkElement? Root;
       public bool Scheduled;
    }
@@ -47,21 +50,69 @@ internal static class WindowsShellStyler
       public ImageIcon? Icon;
    }
 
-   private static readonly ConditionalWeakTable<Shell, ShellState> _shells = new();
-   private static readonly ConditionalWeakTable<NavigationViewItem, IconState> _icons = new();
+   private static readonly ConditionalWeakTable<Microsoft.Maui.Controls.Window, WindowState> _windows = new();
+   private static readonly ConditionalWeakTable<FrameworkElement, IconState> _icons = new();
+   private static readonly ConditionalWeakTable<Shell, object> _shellHooks = new();
    private static PropertyInfo? _dataProperty;
+   private static bool _appHooked;
 
+   /// <summary>Starts (or refreshes) chrome styling for the Shell's window.</summary>
    public static void Attach(Shell shell)
    {
-      if (!_shells.TryGetValue(shell, out var state))
+      if (!_shellHooks.TryGetValue(shell, out _))
       {
-         state = new ShellState { Shell = new WeakReference<Shell>(shell) };
-         _shells.Add(shell, state);
-         shell.HandlerChanged += (_, _) => Bind(state);
-         shell.Navigated += (_, _) => Schedule(state);
+         _shellHooks.Add(shell, new object());
+         shell.Navigated += (_, _) => Refresh(shell);
+         shell.HandlerChanged += (_, _) => Refresh(shell);
          shell.PropertyChanged += (_, e) =>
          {
-            if (e.PropertyName == Shell.FlyoutIsPresentedProperty.PropertyName) Schedule(state);
+            if (e.PropertyName == Shell.FlyoutIsPresentedProperty.PropertyName ||
+                e.PropertyName == Shell.FlyoutIconProperty.PropertyName)
+               Refresh(shell);
+         };
+      }
+      Refresh(shell);
+   }
+
+   /// <summary>Re-applies the chrome of the window an element belongs to (or of every window).</summary>
+   public static void Refresh(Element? element)
+   {
+      HookApplication();
+      var app = Microsoft.Maui.Controls.Application.Current;
+      if (app is null) return;
+
+      var window = FindWindow(element);
+      if (window is not null) Attach(window);
+      else
+         foreach (var w in app.Windows)
+            Attach(w);
+   }
+
+   // Pages built before their window exists (XAML) are picked up once a page appears.
+   private static void HookApplication()
+   {
+      if (_appHooked || Microsoft.Maui.Controls.Application.Current is not { } app) return;
+      _appHooked = true;
+      app.PageAppearing += (_, page) => Refresh(page);
+   }
+
+   private static Microsoft.Maui.Controls.Window? FindWindow(Element? element)
+   {
+      for (var e = element; e is not null; e = e.Parent)
+         if (e is Microsoft.Maui.Controls.Window window) return window;
+      return null;
+   }
+
+   private static void Attach(Microsoft.Maui.Controls.Window window)
+   {
+      if (!_windows.TryGetValue(window, out var state))
+      {
+         state = new WindowState { Window = new WeakReference<Microsoft.Maui.Controls.Window>(window) };
+         _windows.Add(window, state);
+         window.HandlerChanged += (_, _) => Bind(state);
+         window.PropertyChanged += (_, e) =>
+         {
+            if (e.PropertyName == nameof(Microsoft.Maui.Controls.Window.Page)) Schedule(state);
          };
       }
 
@@ -69,31 +120,18 @@ internal static class WindowsShellStyler
       Schedule(state);
    }
 
-   /// <summary>Re-applies the chrome of the Shell an item belongs to (or of the current Shell).</summary>
-   public static void Refresh(Element? item)
+   private static void Bind(WindowState state)
    {
-      var shell = FindShell(item) ?? Shell.Current;
-      if (shell is not null) Attach(shell);
-   }
-
-   private static Shell? FindShell(Element? element)
-   {
-      for (var e = element; e is not null; e = e.Parent)
-         if (e is Shell shell) return shell;
-      return null;
-   }
-
-   private static void Bind(ShellState state)
-   {
-      if (!state.Shell.TryGetTarget(out var shell)) return;
-      if (shell.Handler?.PlatformView is not FrameworkElement root || ReferenceEquals(root, state.Root)) return;
+      if (!state.Window.TryGetTarget(out var window)) return;
+      if (window.Handler?.PlatformView is not Microsoft.UI.Xaml.Window { Content: FrameworkElement root }) return;
+      if (ReferenceEquals(root, state.Root)) return;
 
       state.Root = root;
       root.LayoutUpdated += (_, _) => Schedule(state);
       root.Loaded += (_, _) => Schedule(state);
    }
 
-   private static void Schedule(ShellState state)
+   private static void Schedule(WindowState state)
    {
       if (state.Scheduled) return;
       var queue = state.Root?.DispatcherQueue ?? DispatcherQueue.GetForCurrentThread();
@@ -103,45 +141,58 @@ internal static class WindowsShellStyler
       queue.TryEnqueue(DispatcherQueuePriority.Low, () =>
       {
          state.Scheduled = false;
-         if (state.Shell.TryGetTarget(out var shell) && state.Root is { } root)
-            ApplyAll(shell, root);
+         if (state.Window.TryGetTarget(out var window) && state.Root is { } root)
+            ApplyAll(window, root);
       });
    }
 
-   private static void ApplyAll(Shell shell, FrameworkElement root)
+   private sealed record PassContext(IMauiContext? Context, ChromeSources.Chain Chain);
+
+   private static void ApplyAll(Microsoft.Maui.Controls.Window window, FrameworkElement root)
    {
       try
       {
-         var context = shell.Handler?.MauiContext;
-         var styleTitle = VariableFont.HasAnyProperty(shell);
-         Walk(root, shell, context, styleTitle);
+         var chain = ChromeSources.Resolve(window.Page);
+         Walk(root, new PassContext(window.Handler?.MauiContext, chain));
       }
       catch (Exception ex)
       {
-         System.Diagnostics.Debug.WriteLine($"[VariableFont] Shell chrome styling failed: {ex.Message}");
+         System.Diagnostics.Debug.WriteLine($"[VariableFont] Navigation chrome styling failed: {ex.Message}");
       }
    }
 
-   private static void Walk(DependencyObject node, Shell shell, IMauiContext? context, bool styleTitle)
+   private static void Walk(DependencyObject node, PassContext pass)
    {
       switch (node)
       {
          case WFrame:
             return; // page content: styled by the page's own controls
-         case TextBlock { Name: "title" } title when styleTitle && IsToolbarTitle(title):
-            WindowsFontApplier<Shell>.ApplyIfChanged(shell, title, context);
+         case TextBlock { Name: "title" } title when pass.Chain.Title is { } titleSource && IsToolbarTitle(title):
+            WindowsFontApplier<BindableObject>.ApplyIfChanged(titleSource, title, pass.Context);
+            return;
+         case AppBarButton { DataContext: ToolbarItem toolbarItem } button:
+            ApplyToToolbarItem(button, toolbarItem, pass.Context);
+            return;
+         case Microsoft.UI.Xaml.Controls.Button { Name: "TogglePaneButton" } toggle when pass.Chain.Shell is { } shell:
+            ApplyFlyoutButtonIcon(toggle, shell, pass.Context);
+            break;
+         case AutoSuggestBox box when pass.Chain.Leaf is { } leaf && Shell.GetSearchHandler(leaf) is { } search
+                                      && VariableFont.HasAnyProperty(search):
+            WindowsFontApplier<SearchHandler>.ApplyIfChanged(search, box, pass.Context);
+            if (FindDescendant<TextBox>(box, _ => true) is { } input)
+               WindowsFontApplier<SearchHandler>.ApplyIfChanged(search, input, pass.Context);
             return;
          case NavigationViewItem item:
-            ApplyToItem(item, context);
+            ApplyToItem(item, pass.Context);
             break; // continue: nested items (sub menus) have their own containers
       }
 
       var count = VisualTreeHelper.GetChildrenCount(node);
       for (var i = 0; i < count; i++)
-         Walk(VisualTreeHelper.GetChild(node, i), shell, context, styleTitle);
+         Walk(VisualTreeHelper.GetChild(node, i), pass);
    }
 
-   // The Shell title is the "title" TextBlock of MAUI's toolbar (MauiToolbar).
+   // The title is the "title" TextBlock of MAUI's toolbar (MauiToolbar).
    private static bool IsToolbarTitle(TextBlock title)
    {
       for (var p = VisualTreeHelper.GetParent(title); p is not null; p = VisualTreeHelper.GetParent(p))
@@ -149,11 +200,58 @@ internal static class WindowsShellStyler
       return false;
    }
 
+   // Toolbar items are AppBarButtons (DataContext = the ToolbarItem): the label TextBlocks take the item's
+   // font, and a variable FontImageSource icon is rendered with every axis.
+   private static void ApplyToToolbarItem(AppBarButton button, ToolbarItem item, IMauiContext? context)
+   {
+      if (VariableFont.HasAnyProperty(item))
+         foreach (var tb in TextBlocks(button))
+            if (tb.Name is "TextLabel" or "OverflowTextLabel")
+               WindowsFontApplier<ToolbarItem>.ApplyIfChanged(item, tb, context);
+
+      if (ChromeSources.VariableIcon(item.IconImageSource) is { } icon && RenderedIcon(button, icon, context, null) is { } image)
+         if (!ReferenceEquals(button.Icon, image)) button.Icon = image;
+   }
+
+   // MAUI shows Shell.FlyoutIcon as an ImageIcon inside the pane toggle button.
+   private static void ApplyFlyoutButtonIcon(Microsoft.UI.Xaml.Controls.Button toggle, Shell shell, IMauiContext? context)
+   {
+      if (ChromeSources.VariableIcon(shell.FlyoutIcon) is not { } icon) return;
+      if (FindDescendant<ImageIcon>(toggle, _ => true) is not { } current) return;
+      if (RenderedIcon(toggle, icon, context, null) is { Source: { } source } && !ReferenceEquals(current.Source, source))
+         current.Source = source;
+   }
+
+   /// <summary>An ImageIcon of <paramref name="icon"/> rendered with its axes, cached per host element.</summary>
+   private static ImageIcon? RenderedIcon(FrameworkElement host, FontImageSource icon, IMauiContext? context, double? sizeOverride)
+   {
+      var signature = string.Join('|',
+         icon.Glyph, icon.FontFamily, icon.Size, icon.Color?.ToArgbHex(), sizeOverride,
+         VariationAxisStringBuilder.Build(VariationAxes.Collect(icon)), VariableFont.GetFontFamily(icon));
+
+      if (!_icons.TryGetValue(host, out var state))
+      {
+         state = new IconState();
+         _icons.Add(host, state);
+      }
+
+      if (state.Signature != signature || state.Icon is null)
+      {
+         var color = icon.Color ?? (Microsoft.Maui.Controls.Application.Current?.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black);
+         var rendered = WindowsGlyphRenderer.Render(
+            icon, context, sizeOverride: sizeOverride, useVariableFontSize: sizeOverride is > 0, color: color);
+         if (rendered is null) return null;
+         state.Icon = new ImageIcon { Source = rendered };
+         state.Signature = signature;
+      }
+      return state.Icon;
+   }
+
    private static void ApplyToItem(NavigationViewItem item, IMauiContext? context)
    {
       if (ItemData(item) is not Element wrapped) return;
       var data = Unwrap(wrapped);
-      var styled = StyledItem(data);
+      var styled = data is Page tabPage ? ChromeSources.TabStyle(tabPage) : StyledItem(data);
       var title = TitleOf(data);
       // Flyout entries are ShellNavigationViewItems hosting a ShellFlyoutItemView (MAUI types, matched by
       // name because they are not public in every MAUI version).
@@ -165,7 +263,7 @@ internal static class WindowsShellStyler
          // The ShellItem's navigation lists its sections (a single-content section appears as its
          // ShellContent): that is the tab bar, where FontSizeTabBar replaces FontSize. The tabs of a
          // section with several ShellContents keep FontSize.
-         var inTabBar = !inFlyout && wrapped is ShellSection or ShellContent { Parent: ShellSection { Items.Count: 1 } };
+         var inTabBar = !inFlyout && wrapped is ShellSection or Page or ShellContent { Parent: ShellSection { Items.Count: 1 } };
          var size = inTabBar ? VariableFont.GetFontSizeTabBar(styled) : null;
          foreach (var tb in TextBlocks(item))
             if (tb.Text == title && !IsInsideIcon(tb))
@@ -198,30 +296,12 @@ internal static class WindowsShellStyler
    private static void ApplyTabIcon(NavigationViewItem item, FontImageSource icon, IMauiContext? context)
    {
       var tabSize = VariableFont.GetFontSizeTabBar(icon);
-      var signature = string.Join('|',
-         icon.Glyph, icon.FontFamily, icon.Size, icon.Color?.ToArgbHex(), tabSize,
-         VariationAxisStringBuilder.Build(VariationAxes.Collect(icon)), VariableFont.GetFontFamily(icon));
+      if (RenderedIcon(item, icon, context, tabSize) is not { } image) return;
 
-      if (!_icons.TryGetValue(item, out var state))
+      if (!ReferenceEquals(item.Icon, image))
       {
-         state = new IconState();
-         _icons.Add(item, state);
-      }
-
-      if (state.Signature != signature || state.Icon is null)
-      {
-         var color = icon.Color ?? (Microsoft.Maui.Controls.Application.Current?.RequestedTheme == AppTheme.Dark ? Colors.White : Colors.Black);
-         var rendered = WindowsGlyphRenderer.Render(
-            icon, context, sizeOverride: tabSize, useVariableFontSize: tabSize is > 0, color: color);
-         if (rendered is null) return;
-         state.Icon = new ImageIcon { Source = rendered };
-         state.Signature = signature;
-      }
-
-      if (!ReferenceEquals(item.Icon, state.Icon))
-      {
-         SetViewModelIcon(item, state.Icon);
-         if (!ReferenceEquals(item.Icon, state.Icon)) item.Icon = state.Icon;
+         SetViewModelIcon(item, image);
+         if (!ReferenceEquals(item.Icon, image)) item.Icon = image;
       }
 
       if (tabSize is > 0 && FindNamed<Viewbox>(item, "IconBox") is { } box)
@@ -280,6 +360,7 @@ internal static class WindowsShellStyler
    private static string? TitleOf(Element data) => data switch
    {
       BaseShellItem item => item.Title,
+      Page page => page.Title,
       MenuItem menu => menu.Text,
       _ => null
    };
@@ -291,6 +372,7 @@ internal static class WindowsShellStyler
          var icon = e switch
          {
             BaseShellItem item => (item.FlyoutIcon ?? item.Icon) as FontImageSource,
+            Page page => page.IconImageSource as FontImageSource,
             MenuItem menu => menu.IconImageSource as FontImageSource,
             _ => null
          };

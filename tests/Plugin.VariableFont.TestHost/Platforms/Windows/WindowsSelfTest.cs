@@ -79,6 +79,7 @@ internal sealed class WindowsSelfTest
       await SpanChecks(page);
 
       await File.WriteAllTextAsync(Path.Combine(_outputDir, "visual-tree.txt"), VisualTreeDump.Dump(_window.Content));
+      await ChromeChecks();
       _checks.Add(new Check("SelfTest.Completed", true, $"{_checks.Count} checks"));
    }
 
@@ -326,6 +327,120 @@ internal sealed class WindowsSelfTest
       await Settle();
       CheckRuns("AfterTextChange");
       Add("Span.AfterTextChange.TextUpdated", tb.Inlines.OfType<Run>().FirstOrDefault()?.Text == "Changed ", $"'{tb.Inlines.OfType<Run>().FirstOrDefault()?.Text}'");
+   }
+
+   // ---------------------------------------------------------------- NavigationPage / TabbedPage / Shell chrome
+
+   private async Task ChromeChecks()
+   {
+      var mauiWindow = Microsoft.Maui.Controls.Application.Current!.Windows[0];
+
+      // NavigationPage title and toolbar items
+      mauiWindow.Page = SelfTest.ChromeFixtures.Navigation(out var root);
+      await Task.Delay(2500);
+      await Settle();
+      await File.WriteAllTextAsync(Path.Combine(_outputDir, "tree-navigation.txt"), VisualTreeDump.Dump(_window.Content));
+      await Snapshot(_window.Content, "navigation");
+
+      var title = FindNamed<TextBlock>(_window.Content, "title");
+      Add("Navigation.Title.FontFamily", title?.FontFamily?.Source?.Contains("Fraunces") == true, $"'{title?.FontFamily?.Source}' text '{title?.Text}'");
+      Add("Navigation.Title.FontWeight", title?.FontWeight.Weight == 900, $"{title?.FontWeight.Weight}");
+      Add("Navigation.Title.FontSize", title is not null && Math.Abs(title.FontSize - 26) < 0.01, $"{title?.FontSize}");
+
+      AppBarButton? Button(string text) => FindAll<AppBarButton>(_window.Content).FirstOrDefault(b => (b.DataContext as ToolbarItem)?.Text == text);
+      TextBlock? Label(AppBarButton? b) => b is null ? null : FindNamed<TextBlock>(b, "TextLabel");
+      var save = Label(Button("Save"));
+      Add("Toolbar.Text.FontFamily", save?.FontFamily?.Source?.Contains("Workbench") == true, $"'{save?.FontFamily?.Source}'");
+      Add("Toolbar.Text.FontWeight", save?.FontWeight.Weight == 700, $"{save?.FontWeight.Weight}");
+      var plain = Label(Button("Plain"));
+      Add("Toolbar.Text.PlainUntouched", plain is not null && plain.FontFamily?.Source?.Contains("Workbench") != true, $"'{plain?.FontFamily?.Source}'");
+      var varIcon = Button("VarIcon");
+      var plainIcon = Button("PlainIcon");
+      Add("Toolbar.Icon.Variable", varIcon?.Icon is ImageIcon, $"{varIcon?.Icon?.GetType().Name}");
+      if (varIcon is not null && plainIcon is not null)
+      {
+         var a = await Ink(FindNamed<Viewbox>(varIcon, "ContentViewbox")!);
+         var b = await Ink(FindNamed<Viewbox>(plainIcon, "ContentViewbox")!);
+         Add("Toolbar.Icon.Rendered", a > b * 1.5, $"variable (fill, 700) ink {a:0} vs plain {b:0}");
+      }
+
+      // Pushed page keeps the NavigationPage title font.
+      await root.Navigation.PushAsync(new ContentPage { Title = "Pushed", Content = new Label { Text = "Pushed" } });
+      await Task.Delay(1200);
+      await Settle();
+      title = FindNamed<TextBlock>(_window.Content, "title");
+      Add("Navigation.Title.AfterPush", title?.Text == "Pushed" && title.FontFamily?.Source?.Contains("Fraunces") == true && title.FontWeight.Weight == 900,
+         $"'{title?.Text}' '{title?.FontFamily?.Source}' {title?.FontWeight.Weight}");
+
+      // TabbedPage tabs
+      mauiWindow.Page = SelfTest.ChromeFixtures.Tabs();
+      await Task.Delay(2500);
+      await Settle();
+      await Snapshot(_window.Content, "tabs");
+      TextBlock? Tab(string text) => FindAll<TextBlock>(_window.Content).FirstOrDefault(t => t.Text == text && FindAncestor<NavigationViewItem>(t) is not null);
+      var first = Tab("First");
+      var second = Tab("Second");
+      var third = Tab("Third");
+      Add("Tabs.FromTabbedPage.FontFamily", first?.FontFamily?.Source?.Contains("Fraunces") == true && third?.FontFamily?.Source?.Contains("Fraunces") == true,
+         $"First '{first?.FontFamily?.Source}', Third '{third?.FontFamily?.Source}'");
+      Add("Tabs.FromTabbedPage.FontWeight", first?.FontWeight.Weight == 800 && third?.FontWeight.Weight == 800, $"{first?.FontWeight.Weight} / {third?.FontWeight.Weight}");
+      Add("Tabs.PageOverride", second?.FontFamily?.Source?.Contains("Workbench") == true && second.FontWeight.Weight == 400,
+         $"'{second?.FontFamily?.Source}' {second?.FontWeight.Weight}");
+      var firstItem = first is null ? null : FindAncestor<NavigationViewItem>(first);
+      var thirdItem = third is null ? null : FindAncestor<NavigationViewItem>(third);
+      Add("Tabs.Icon.Variable", firstItem?.Icon is ImageIcon && thirdItem?.Icon is FontIcon,
+         $"First {firstItem?.Icon?.GetType().Name}, Third (plain) {thirdItem?.Icon?.GetType().Name}");
+
+      // Shell flyout icon and search box
+      mauiWindow.Page = SelfTest.ChromeFixtures.ShellWithFlyoutIconAndSearch(out var search);
+      await Task.Delay(2500);
+      await Settle();
+      await Snapshot(_window.Content, "shell-search");
+      var input = FindAll<AutoSuggestBox>(_window.Content).Select(b => FindAll<TextBox>(b).FirstOrDefault()).FirstOrDefault(t => t is not null);
+      Add("SearchHandler.FontFamily", input?.FontFamily?.Source?.Contains("Fraunces") == true, $"'{input?.FontFamily?.Source}'");
+      Add("SearchHandler.FontWeight", input?.FontWeight.Weight == 900, $"{input?.FontWeight.Weight}");
+
+      var toggle = FindAll<Microsoft.UI.Xaml.Controls.Button>(_window.Content).FirstOrDefault(b => b.Name == "TogglePaneButton" && b.ActualWidth > 0);
+      var toggleIcon = toggle is null ? null : FindAll<ImageIcon>(toggle).FirstOrDefault();
+      if (toggleIcon is not null)
+      {
+         var filled = await Ink(toggleIcon);
+         var flyoutIcon = (FontImageSource)((Shell)mauiWindow.Page).FlyoutIcon;
+         VariableFont.SetFill(flyoutIcon, false);
+         VariableFont.SetWeight(flyoutIcon, 100);
+         await Settle();
+         var thin = await Ink(toggleIcon);
+         Add("Shell.FlyoutIcon.Variable", filled > thin * 2, $"fill+700 ink {filled:0} -> fill 0 + 100 ink {thin:0}");
+      }
+      else
+      {
+         Add("Shell.FlyoutIcon.Variable", false, "flyout toggle icon not found");
+      }
+
+      // Html label, AutoOpticalSize on an icon, animation
+      var html = new Label { TextType = TextType.Html, Text = "Html <b>bold</b> text", FontSize = 24 };
+      VariableFont.SetFontFamily(html, "Fraunces");
+      VariableFont.SetWeight(html, 300);
+      var animated = new Label { Text = "Animated", FontFamily = "GoogleSansFlex", FontSize = 32 };
+      VariableFont.SetWeight(animated, 100);
+      var page = new ContentPage { Content = new VerticalStackLayout { Padding = 20, Children = { html, animated } } };
+      mauiWindow.Page = page;
+      await Task.Delay(2000);
+      await Settle();
+
+      var htmlBlock = html.Handler?.PlatformView as TextBlock;
+      var runs = htmlBlock?.Inlines.Count ?? 0;
+      Add("Html.Label.FontFamily", htmlBlock?.FontFamily?.Source?.Contains("Fraunces") == true && htmlBlock.FontWeight.Weight == 300,
+         $"'{htmlBlock?.FontFamily?.Source}' {htmlBlock?.FontWeight.Weight}, {runs} inlines, text '{htmlBlock?.Text}'");
+
+      var animatedBlock = (TextBlock)animated.Handler!.PlatformView!;
+      var task = animated.AnimateVariableFontAsync(VariableFont.WeightProperty, 100, 900, 800);
+      await Task.Delay(400);
+      var middle = animatedBlock.FontWeight.Weight;
+      var cancelled = await task;
+      await Task.Delay(100);
+      Add("Animation.Weight", !cancelled && middle > 100 && middle < 900 && animatedBlock.FontWeight.Weight == 900,
+         $"mid-animation {middle}, end {animatedBlock.FontWeight.Weight}, cancelled {cancelled}");
    }
 
    // ---------------------------------------------------------------- helpers

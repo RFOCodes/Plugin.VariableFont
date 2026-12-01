@@ -505,6 +505,35 @@ public static class VariableFont
          null,
          propertyChanged: OnPropertyChanged);
 
+   /// <summary>
+   /// When true and <c>OpticalSize</c> is not set, the <c>opsz</c> axis follows the font size
+   /// (VariableFont.FontSize, else the control's FontSize, else a FontImageSource's Size), so fonts with
+   /// an optical size axis pick the design drawn for that size.
+   /// </summary>
+   public static readonly BindableProperty AutoOpticalSizeProperty =
+      BindableProperty.CreateAttached(
+         "AutoOpticalSize",
+         typeof(bool?),
+         typeof(VariableFont),
+         null,
+         propertyChanged: OnPropertyChanged);
+
+   public static bool? GetAutoOpticalSize(BindableObject view) => (bool?)view.GetValue(AutoOpticalSizeProperty);
+   public static void SetAutoOpticalSize(BindableObject view, bool? value) => view.SetValue(AutoOpticalSizeProperty, value);
+
+   /// <summary>The opsz value to apply: OpticalSize if set, else the font size when AutoOpticalSize is on.</summary>
+   internal static float? EffectiveOpticalSize(BindableObject view)
+   {
+      if (GetOpticalSize(view) is { } explicitSize) return explicitSize;
+      if (GetAutoOpticalSize(view) != true) return null;
+
+      double size = GetFontSize(view) is > 0 and var vf ? vf
+         : view is Microsoft.Maui.Controls.Internals.IFontElement { FontSize: > 0 } fontElement ? fontElement.FontSize
+         : view is FontImageSource { Size: > 0 } icon ? icon.Size
+         : 0;
+      return size > 0 ? (float)Math.Clamp(size, 5, 1200) : null;
+   }
+
    public static readonly BindableProperty FontSizeTabBarProperty =
       BindableProperty.CreateAttached(
          "FontSizeTabBar",
@@ -1191,9 +1220,14 @@ public static class VariableFont
       switch (bindable)
       {
 #if IOS || MACCATALYST || ANDROID || WINDOWS
+         case BindableObject chrome when Helpers.ChromeSources.IsChrome(chrome):
+            // NavigationPage, TabbedPage and its tab pages, ToolbarItem, SearchHandler.
+            CustomNavigationChromeHandler.Apply(chrome);
+            break;
          case Shell sh:
             CustomShellHandler.Apply(sh);
             CustomShellFlyoutItemHandler.EnsureShellHooked(sh);
+            CustomNavigationChromeHandler.Apply(sh);
             break;
          case MenuItem mi:
             CustomShellFlyoutItemHandler.Apply(mi);
@@ -1257,6 +1291,12 @@ public static class VariableFont
             CustomFontImageSourceHandler.ApplyImage(h, view);
             break;
 #if IOS || MACCATALYST || ANDROID || WINDOWS
+         case ToolbarItem:
+         case Page:
+         case null:
+            // Toolbar item, tab page and Shell flyout icons (an icon is not always given a parent).
+            CustomNavigationChromeHandler.Apply(source);
+            break;
          case BaseShellItem:
          case MenuItem:
             CustomShellFlyoutItemHandler.ApplyShellIcon(source);

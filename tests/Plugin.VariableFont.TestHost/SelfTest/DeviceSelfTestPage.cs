@@ -39,6 +39,7 @@ public sealed class DeviceSelfTestPage : ContentPage
       try
       {
          await RunAsync();
+         await new DeviceChromeSelfTest(Window, Check).RunAsync();
       }
       catch (Exception ex)
       {
