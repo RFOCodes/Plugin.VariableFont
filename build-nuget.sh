@@ -68,8 +68,8 @@ pushd "$TEMP" > /dev/null
 
 unzip -q package.nupkg -d extracted
 
-# Output folders of the separately built targets (net11.0 also has a platform-neutral target).
-for TFM_DIR in "$OUTPUT"/net8.0-*/ "$OUTPUT"/net11.0/ "$OUTPUT"/net11.0-*/; do
+# Output folders of the separately built targets (only platform targets: net10.0 serves platform-neutral projects).
+for TFM_DIR in "$OUTPUT"/net8.0-*/ "$OUTPUT"/net11.0-*/; do
   [ -d "$TFM_DIR" ] || continue
   TFM=$(basename "$TFM_DIR")
   DLL="$TFM_DIR/Plugin.VariableFont.dll"
@@ -122,7 +122,7 @@ if not template_deps:
 
 existing = {g.get('targetFramework') for g in deps.findall(f'{{{NS}}}group')}
 
-for net, patterns in (('net8.0', ['net8.0-*']), ('net11.0', ['net11.0', 'net11.0-*'])):
+for net, patterns in (('net8.0', ['net8.0-*']), ('net11.0', ['net11.0-*'])):
     versions = versions_for(net)
     dirs = sorted(d for p in patterns for d in glob.glob(os.path.join(output_dir, p))
                   if os.path.exists(os.path.join(d, 'Plugin.VariableFont.dll')))
