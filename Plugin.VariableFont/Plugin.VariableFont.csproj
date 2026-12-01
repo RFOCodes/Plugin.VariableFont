@@ -13,6 +13,10 @@
       <TargetFrameworks Condition="'$(BuildNet11)' == 'true'">net11.0;net11.0-android;net11.0-ios;net11.0-maccatalyst</TargetFrameworks>
       <TargetFrameworks Condition="'$(BuildNet11)' == 'true' and ($([MSBuild]::IsOSPlatform('windows')) or '$(EnableWindowsTargeting)' == 'true')">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
 
+      <!-- The Windows App SDK of MAUI 11 runs MakePri.exe (Windows only) on library builds; the package ships only
+           the DLL, so skip the PRI file when the Windows targets are built on macOS (build-nuget.sh, release). -->
+      <AppxGeneratePriEnabled Condition="!$([MSBuild]::IsOSPlatform('windows')) and $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">false</AppxGeneratePriEnabled>
+
       <UseMaui>true</UseMaui>
       <ImplicitUsings>enable</ImplicitUsings>
       <Nullable>enable</Nullable>
