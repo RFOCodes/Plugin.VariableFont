@@ -79,13 +79,13 @@ internal static class ChromeFixtures
    }
 
    /// <summary>
-   /// A Shell with a variable flyout icon. Its pages are pushed by the checks: <see cref="BackTextPage"/> and
-   /// <see cref="BackIconPage"/> style the back button, a plain page keeps the platform back arrow.
+   /// A Shell (without a FlyoutIcon, which MAUI draws instead of a back button text on Android) whose pages are
+   /// pushed by the checks: <see cref="BackTextPage"/> and <see cref="BackIconPage"/> style the back button.
    /// </summary>
    public static Shell ShellForBackButton()
    {
       var root = new ContentPage { Title = "Back root", Content = new Label { Text = "Back root", Margin = 20 } };
-      var shell = new Shell { FlyoutBehavior = FlyoutBehavior.Flyout, FlyoutIcon = Icon(true, 24) };
+      var shell = new Shell { FlyoutBehavior = FlyoutBehavior.Flyout };
       shell.Items.Add(new ShellContent { Title = "Back root", Content = root });
       return shell;
    }

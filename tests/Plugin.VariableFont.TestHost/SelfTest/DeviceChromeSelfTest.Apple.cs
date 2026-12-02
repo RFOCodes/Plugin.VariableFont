@@ -152,20 +152,24 @@ internal sealed partial class DeviceChromeSelfTest
       await Task.Delay(1000);
       var thin = Ink(TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem?.Image);
       _check("Shell.FlyoutIcon.Variable", filled > thin * 2, $"fill+700 ink {filled:0} -> fill 0 + 100 ink {thin:0}");
+
+      // MAUI also shows the FlyoutIcon on a pushed page (in place of the back button): it keeps its axes there.
+      var shell = (Shell)_window.Page!;
+      await shell.Navigation.PushAsync(new ContentPage { Title = "Plain push", Content = new Label { Text = "Plain push" } });
+      await Task.Delay(1500);
+      VariableFont.SetFill(flyoutIcon, true);
+      VariableFont.SetWeight(flyoutIcon, 700);
+      await Task.Delay(1200);
+      var pushed = Ink(TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem?.Image);
+      _check("Shell.FlyoutIcon.PushedPage", pushed > thin * 2, $"pushed page fill+700 ink {pushed:0} (fill 0 + 100 was {thin:0})");
+      await shell.Navigation.PopAsync();
+      await Task.Delay(600);
    }
 
    private static IEnumerable<UIView> AllViews(UIView root) => root.Subviews.SelectMany(v => new[] { v }.Concat(AllViews(v)));
 
    private partial async Task BackButtonChecks(Shell shell)
    {
-      // A plain pushed page keeps the system back button: no left item with the variable flyout icon.
-      await shell.Navigation.PushAsync(new ContentPage { Title = "Plain push", Content = new Label { Text = "Plain push" } });
-      await Task.Delay(1500);
-      var left = TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem;
-      _check("Shell.FlyoutIcon.PushedPage", left is null, $"left item {left?.GetType().Name} image {left?.Image?.Size}");
-      await shell.Navigation.PopAsync();
-      await Task.Delay(800);
-
       // TextOverride in Fraunces 900: the back button title drawn in the navigation bar.
       await shell.Navigation.PushAsync(ChromeFixtures.BackTextPage(out _));
       await Task.Delay(1800);
@@ -209,6 +213,7 @@ internal sealed partial class DeviceChromeSelfTest
       return Task.CompletedTask;
    }
 
+#if MACCATALYST
    private partial Task MenuChecks(Label target, MenuFlyout context, MenuFlyoutItem styled, MenuFlyoutItem plain)
    {
       // UIKit builds a context menu when it is requested: build it the way MAUI does, from the MenuFlyout.
@@ -226,6 +231,7 @@ internal sealed partial class DeviceChromeSelfTest
          $"variable (fill, 700) ink {styledInk:0} vs plain {plainInk:0} ({styled.Handler?.PlatformView?.GetType().Name})");
       return Task.CompletedTask;
    }
+#endif
 
    private partial async Task LabelChecks()
    {

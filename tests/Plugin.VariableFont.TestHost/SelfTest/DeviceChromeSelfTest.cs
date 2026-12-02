@@ -86,7 +86,8 @@ internal sealed partial class DeviceChromeSelfTest
          await SwipeChecks(styled, plain);
       });
 
-#if IOS || MACCATALYST
+#if MACCATALYST
+      // iOS has no context menus in MAUI (no MenuFlyout handler); macCatalyst builds them with UIKit menus.
       await Phase("Menus", async () =>
       {
          var page = ChromeFixtures.Menus(out var target, out var context, out var styled, out var plain, out var bar, out var barItem);
@@ -118,7 +119,7 @@ internal sealed partial class DeviceChromeSelfTest
    private partial Task LabelChecks();
    private partial Task BackButtonChecks(Shell shell);
    private partial Task SwipeChecks(SwipeItem styled, SwipeItem plain);
-#if IOS || MACCATALYST
+#if MACCATALYST
    private partial Task MenuChecks(Label target, MenuFlyout context, MenuFlyoutItem styled, MenuFlyoutItem plain);
 #endif
 }

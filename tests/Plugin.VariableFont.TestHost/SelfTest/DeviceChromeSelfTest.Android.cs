@@ -131,19 +131,21 @@ internal sealed partial class DeviceChromeSelfTest
       _check("Shell.FlyoutIcon.OpensFlyout", shell.FlyoutIsPresented, $"button {(navButton is null ? "not found" : "tapped")}, FlyoutIsPresented {shell.FlyoutIsPresented}");
       shell.FlyoutIsPresented = false;
       await Task.Delay(600);
+
+      // MAUI also shows the FlyoutIcon on a pushed page (in place of the back arrow): it keeps its axes there.
+      await shell.Navigation.PushAsync(new ContentPage { Title = "Plain push", Content = new Label { Text = "Plain push" } });
+      await Task.Delay(1500);
+      VariableFont.SetFill(flyoutIcon, true);
+      VariableFont.SetWeight(flyoutIcon, 700);
+      await Task.Delay(1000);
+      var pushed = Ink(VisibleToolbar()?.NavigationIcon);
+      _check("Shell.FlyoutIcon.PushedPage", pushed > thin * 2, $"pushed page fill+700 ink {pushed:0} (fill 0 + 100 was {thin:0})");
+      await shell.Navigation.PopAsync();
+      await Task.Delay(600);
    }
 
    private partial async Task BackButtonChecks(Shell shell)
    {
-      // On Android MAUI shows the Shell's FlyoutIcon as the back button of a plain pushed page: it stays variable.
-      await shell.Navigation.PushAsync(new ContentPage { Title = "Plain push", Content = new Label { Text = "Plain push" } });
-      await Task.Delay(1500);
-      var pushedIcon = VisibleToolbar()?.NavigationIcon;
-      _check("Shell.FlyoutIcon.PushedPage", pushedIcon is Android.Graphics.Drawables.BitmapDrawable,
-         $"navigation icon {pushedIcon?.GetType().Name} (the variable flyout icon is a BitmapDrawable)");
-      await shell.Navigation.PopAsync();
-      await Task.Delay(800);
-
       // TextOverride in Fraunces 900.
       await shell.Navigation.PushAsync(ChromeFixtures.BackTextPage(out var textBehavior));
       await Task.Delay(1500);

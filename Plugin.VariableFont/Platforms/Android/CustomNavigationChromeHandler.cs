@@ -95,7 +95,7 @@ internal static class CustomNavigationChromeHandler
       {
          if (chain.Title is NavigationPage title) StyleTitle(toolbar, title, context);
          if (chain.Leaf is { } leaf) StyleToolbarItems(toolbar, leaf, context);
-         if (chain.Shell is { } shell && !StyleBackButton(toolbar, chain.Leaf, context)) StyleFlyoutIcon(toolbar, shell);
+         if (chain.Shell is { } shell && !StyleBackButton(toolbar, chain.Leaf, context)) StyleFlyoutIcon(toolbar, shell, chain.Leaf);
       }
 
       if (chain.Leaf is { } page && Shell.GetSearchHandler(page) is { } search && VariableFont.HasAnyProperty(search))
@@ -180,9 +180,11 @@ internal static class CustomNavigationChromeHandler
       }
    }
 
-   private static void StyleFlyoutIcon(Toolbar toolbar, Shell shell)
+   private static void StyleFlyoutIcon(Toolbar toolbar, Shell shell, Page? page)
    {
       if (ChromeSources.VariableIcon(shell.FlyoutIcon) is not { } icon) return;
+      // A back button behavior with its own icon replaces the flyout icon (MAUI shows the IconOverride).
+      if (page is not null && Shell.GetBackButtonBehavior(page)?.IconOverride is not null) return;
       if (toolbar.NavigationIcon is null) return; // no flyout button on this toolbar (e.g. back arrow pages keep theirs)
       if (toolbar.NavigationContentDescription is { } description && description.Contains("back", StringComparison.OrdinalIgnoreCase)) return;
       if (Drawable(shell, icon, null) is { } drawable && !ReferenceEquals(toolbar.NavigationIcon, drawable))
@@ -231,13 +233,15 @@ internal static class CustomNavigationChromeHandler
       var cache = _backTexts.GetOrCreateValue(behavior);
       if (isMaui)
       {
+         // With an icon (Shell.FlyoutIcon) MAUI draws the icon, not the text: the flyout icon styling applies.
+         if (Property(current, "IconBitmap") is not null) return false;
          if (Property(current, "Text") as string != text) return true;
          if (Field(current, "_defaultSize") is float defaultSize) cache.DefaultSize = defaultSize;
          if (Property(current, "TintColor") is Microsoft.Maui.Graphics.Color tint) cache.Tint = CustomFontImageSourceHandler.ToAndroidColor(tint);
       }
       else if (!ReferenceEquals(current, cache.Drawable))
       {
-         return true;
+         return false; // not MAUI's text: what is there (e.g. the flyout icon) is styled as without the behavior
       }
 
       if (AndroidFontBuilder<BackButtonBehavior>.Build(behavior, context) is not { } typeface) return true;

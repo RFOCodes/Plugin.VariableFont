@@ -183,11 +183,11 @@ internal static class CustomNavigationChromeHandler
          var backButton = ChromeSources.BackButton(chain.Leaf);
          if (backButton is not null) StyleBackButton(nav, navigationItem, backButton);
 
-         // Shell's flyout button is the root page's plain left bar button item (unless the page's back button
-         // behavior puts its own icon there).
-         if (ChromeSources.VariableIcon(backButton?.IconOverride) is null &&
+         // MAUI shows Shell.FlyoutIcon as the page's plain left bar button item (pushed pages included), unless
+         // the page's back button behavior has its own icon or a text.
+         var behavior = chain.Leaf is null ? null : Shell.GetBackButtonBehavior(chain.Leaf);
+         if (behavior?.IconOverride is null && string.IsNullOrWhiteSpace(behavior?.TextOverride) &&
              ChromeSources.VariableIcon(shell.FlyoutIcon) is { } icon &&
-             nav.ViewControllers?.Length == 1 &&
              navigationItem.LeftBarButtonItem is { } flyoutButton && ToolbarItemOf(flyoutButton) is null &&
              Image(shell, icon) is { } image && !ReferenceEquals(flyoutButton.Image, image))
             flyoutButton.Image = image;
@@ -212,9 +212,23 @@ internal static class CustomNavigationChromeHandler
          return;
       }
 
-      if (string.IsNullOrWhiteSpace(behavior.TextOverride) || (nav.ViewControllers?.Length ?? 0) < 2) return;
+      if (string.IsNullOrWhiteSpace(behavior.TextOverride) || nav.ViewControllers is not { Length: >= 2 } controllers) return;
       if (navigationItem.LeftBarButtonItem is not null) return;
       if (Font(behavior, 17) is not { } font) return;
+
+      // The title comes from the previous item's BackBarButtonItem, which MAUI creates with the text.
+      if (controllers[^2].NavigationItem.BackBarButtonItem is { } backItem && backItem.Title == behavior.TextOverride &&
+          !(_toolbarFonts.TryGetValue(backItem, out var applied) && FontEquals(applied, font)))
+      {
+         foreach (var state in new[] { UIControlState.Normal, UIControlState.Highlighted, UIControlState.Disabled, UIControlState.Focused })
+         {
+            var attributes = new UIStringAttributes { Font = font };
+            if (backItem.GetTitleTextAttributes(state)?.ForegroundColor is { } color) attributes.ForegroundColor = color;
+            backItem.SetTitleTextAttributes(attributes, state);
+         }
+         _toolbarFonts.AddOrUpdate(backItem, font);
+      }
+
       if (FontEquals(BackTitleFont(navigationItem.StandardAppearance), font)) return;
 
       var bar = nav.NavigationBar;
