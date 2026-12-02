@@ -12,6 +12,7 @@ runs:
         dotnet-version: |
           10.0.x
           8.0.428
+          11.0.100
 
     # The .NET 8 Android workload (net8.0-android) is built for JDK 17; the macOS images default to a newer JDK.
     - name: Use JDK 17
@@ -32,6 +33,25 @@ runs:
         "$SDKMANAGER" --install "platforms;android-34" > /dev/null
         test -f "$ANDROID_HOME/platforms/android-34/android.jar"
 
+    # net11.0-android compiles against API 37.
+    - name: Install Android API 37
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" ]; then
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" > /dev/null
+        fi
+        test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+
+    # The net11.0 Apple targets need Xcode 27 (the xcode-27 runner image); build-nuget.sh uses it only for them.
+    - name: Find Xcode 27
+      shell: bash
+      run: |
+        set -euo pipefail
+        XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n1)
+        test -n "$XCODE"
+        echo "XCODE_NET11=$XCODE" >> "$GITHUB_ENV"
+
     - name: Install .NET 10 MAUI workloads
       shell: bash
       run: dotnet workload install maui
@@ -43,6 +63,15 @@ runs:
         SDK8_VERSION=$(grep -m1 '^SDK8_VERSION=' build-nuget.sh | cut -d'"' -f2)
         trap 'git checkout -- global.json' EXIT
         printf '{"sdk":{"version":"%s","rollForward":"disable"}}\n' "$SDK8_VERSION" > global.json
+        dotnet workload install maui
+
+    - name: Install .NET 11 MAUI workloads
+      shell: bash
+      run: |
+        set -euo pipefail
+        SDK11_VERSION=$(grep -m1 '^SDK11_VERSION=' build-nuget.sh | cut -d'"' -f2)
+        trap 'git checkout -- global.json' EXIT
+        printf '{"sdk":{"version":"%s","rollForward":"latestPatch"}}\n' "$SDK11_VERSION" > global.json
         dotnet workload install maui
 
     - name: Build NuGet package
