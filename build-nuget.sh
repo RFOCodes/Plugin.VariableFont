@@ -19,13 +19,17 @@ echo "==> Building Plugin.VariableFont v$VERSION"
 cp global.json global.json.sdk10
 trap 'mv -f global.json.sdk10 global.json 2>/dev/null || true' EXIT
 
+# A compiler server left by one SDK can be picked up by the next one and fail with "Method not found" (CS1504),
+# so every SDK switch stops the build servers first.
 pin_sdk() {
+  dotnet build-server shutdown > /dev/null 2>&1 || true
   echo "{\"sdk\":{\"version\":\"$1\",\"rollForward\":\"latestPatch\"}}" > global.json
 }
 
 # ── Step 1: Build net8.0 targets with .NET 8 SDK ──────────────────────────────
 echo ""
 echo "[1/4] Building net8.0 targets with .NET $SDK8_VERSION SDK..."
+dotnet build-server shutdown > /dev/null 2>&1 || true
 echo "{\"sdk\":{\"version\":\"$SDK8_VERSION\",\"rollForward\":\"disable\"}}" > global.json
 dotnet build "$PROJECT" -c Release \
   -p:EnableWindowsTargeting=true \
@@ -46,6 +50,7 @@ pin_sdk "$SDK11_VERSION"
 )
 echo "      net11.0 build complete."
 
+dotnet build-server shutdown > /dev/null 2>&1 || true
 cp global.json.sdk10 global.json
 
 # ── Step 3: Pack net9.0 + net10.0 with .NET 10 SDK ───────────────────────────

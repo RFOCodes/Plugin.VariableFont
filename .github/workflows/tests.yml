@@ -74,6 +74,9 @@ jobs:
       - name: Pin .NET SDK 8 for Apple builds
         shell: bash
         run: |
+          # The compiler server left by the .NET 10 build can be picked up by the .NET 8 one and fail with
+          # "Method not found" (CS1504); stop it before switching SDKs.
+          dotnet build-server shutdown
           SDK_VERSION=$(dotnet --list-sdks | awk '/^8\./ { print $1 }' | tail -n1)
           cat > global.json <<EOF
           {
