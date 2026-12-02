@@ -243,6 +243,68 @@ Apps that do not use Shell get the same chrome styling:
 </ContentPage>
 ```
 
+### Shell back button
+
+The `BackButtonBehavior` of a page takes the properties for its `TextOverride`, and its `IconOverride` can be a variable `FontImageSource`:
+
+```xml
+<ContentPage>
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior TextOverride="Back" vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.Weight="700" />
+    </Shell.BackButtonBehavior>
+</ContentPage>
+
+<ContentPage>
+    <Shell.BackButtonBehavior>
+        <BackButtonBehavior>
+            <BackButtonBehavior.IconOverride>
+                <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe5c4;" vf:VariableFont.Weight="600" />
+            </BackButtonBehavior.IconOverride>
+        </BackButtonBehavior>
+    </Shell.BackButtonBehavior>
+</ContentPage>
+```
+
+- The plugin styles what MAUI shows. On Android MAUI draws the `TextOverride` only when the Shell has no `FlyoutIcon` (otherwise it shows that icon); on iOS and macCatalyst the text is the back button title of a pushed page.
+- `Shell.FlyoutIcon` keeps its axes where MAUI shows it in place of the back arrow (pushed pages without a back button behavior).
+- Windows: MAUI ignores `TextOverride` and `IconOverride` (the back button is the navigation view's own glyph).
+
+### Swipe items
+
+```xml
+<SwipeView>
+    <SwipeView.LeftItems>
+        <SwipeItem Text="Archive" vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.Weight="700">
+            <SwipeItem.IconImageSource>
+                <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe149;" vf:VariableFont.Fill="True" />
+            </SwipeItem.IconImageSource>
+        </SwipeItem>
+    </SwipeView.LeftItems>
+</SwipeView>
+```
+
+On Windows the icon is applied; the text goes to the buttons WinUI builds when the item is revealed, which happens only by touch (WinUI's SwipeControl has no API and no mouse support to open it), so the text styling there has not been checked automatically.
+
+### Menus
+
+Menu bar titles (`MenuBarItem`) and menu items (`MenuFlyoutItem`, `MenuFlyoutSubItem`), in the window menu bar and in context menus (`FlyoutBase.ContextFlyout`):
+
+```xml
+<ContentPage.MenuBarItems>
+    <MenuBarItem Text="File" vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.Weight="700">
+        <MenuFlyoutItem Text="Open" vf:VariableFont.FontFamily="Fraunces" vf:VariableFont.Weight="700">
+            <MenuFlyoutItem.IconImageSource>
+                <FontImageSource FontFamily="MaterialSymbols" Glyph="&#xe2c8;" vf:VariableFont.Fill="True" />
+            </MenuFlyoutItem.IconImageSource>
+        </MenuFlyoutItem>
+    </MenuBarItem>
+</ContentPage.MenuBarItems>
+```
+
+- Windows: text (Weight, Width, Italic, Slant, like all WinUI text) and icons with every axis.
+- macCatalyst: icons with every axis. UIKit draws menu text itself and has no font API for it.
+- iOS and Android: MAUI has no menu bar or context menus there.
+
 ### Automatic optical size
 
 Fonts with an optical size axis (`opsz`) have designs drawn for small and large text. `AutoOpticalSize` sets `opsz` to the font size, so it follows `FontSize` (or `VariableFont.FontSize`, or a `FontImageSource`'s `Size`) without repeating the value. An explicit `OpticalSize` still wins.
@@ -295,6 +357,12 @@ The value is converted to the property's type (whole numbers for integer axes, `
 | `Shell.FlyoutIcon` with `FontImageSource` | ✅ | ✅ | ✅ | ✅ |
 | `SearchHandler` (Shell search box) | ✅ | ✅ | ✅ | ✅ |
 | `Label` with `TextType="Html"` | ✅ | ✅ | ✅ | ✅ |
+| Shell back button (`BackButtonBehavior` text and `IconOverride`) | ✅ | ✅ | ✅ | ➖ ¹ |
+| `SwipeItem` text and `FontImageSource` icon | ✅ | ✅ | ✅ | ✅ ² |
+| Menus: `MenuBarItem`, `MenuFlyoutItem` text | ➖ ³ | ❌ ⁴ | ➖ ³ | ✅ |
+| Menus: `MenuFlyoutItem` `FontImageSource` icon | ➖ ³ | ✅ | ➖ ³ | ✅ |
+
+➖ not available in MAUI on that platform. ¹ MAUI ignores `TextOverride` and `IconOverride` on Windows. ² Icon checked automatically; the text appears only when the item is revealed by touch. ³ No menu bar or context menus in MAUI on iOS and Android. ⁴ UIKit has no font API for menu text.
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
 

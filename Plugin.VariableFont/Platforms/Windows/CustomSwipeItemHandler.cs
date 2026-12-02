@@ -80,7 +80,9 @@ public static class CustomSwipeItemHandler
          .OfType<SwipeItem>().Where(i => VariableFont.HasAnyProperty(i) && !string.IsNullOrEmpty(i.Text)).ToList();
       if (items.Count == 0) return;
 
-      foreach (var text in Descendants<TextBlock>(control))
+      // The SwipeView's own content is skipped: a label there may show the same text as an item.
+      var content = swipe.Content?.Handler?.PlatformView as DependencyObject;
+      foreach (var text in Descendants<TextBlock>(control, content))
          if (items.FirstOrDefault(i => i.Text == text.Text) is { } item)
             WindowsFontApplier<SwipeItem>.ApplyIfChanged(item, text, item.Handler?.MauiContext);
    }
@@ -121,14 +123,15 @@ public static class CustomSwipeItemHandler
       platform.IconSource = hook.Icon;
    }
 
-   private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+   private static IEnumerable<T> Descendants<T>(DependencyObject root, DependencyObject? skip) where T : DependencyObject
    {
       var count = VisualTreeHelper.GetChildrenCount(root);
       for (var i = 0; i < count; i++)
       {
          var child = VisualTreeHelper.GetChild(root, i);
+         if (ReferenceEquals(child, skip)) continue;
          if (child is T match) yield return match;
-         foreach (var nested in Descendants<T>(child)) yield return nested;
+         foreach (var nested in Descendants<T>(child, skip)) yield return nested;
       }
    }
 }

@@ -138,7 +138,7 @@ with the pages in `ChromeFixtures.cs`) the NavigationPage title before and after
 icons, TabbedPage tab labels (TabbedPage and per-page fonts) and icons, the Shell flyout icon (including that the
 button still opens the flyout on Android) and search box, AutoOpticalSize (auto equals an explicit `opsz` at the
 same size and differs from `opsz` 9), `AnimateVariableFontAsync` (an intermediate and the final weight) and an
-Html label. The Windows self-test covers the same chrome checks.
+Html label, the Shell back button (`BackButtonBehavior` text and icon, and the flyout icon on a pushed page), swipe items (text and icon) and, on macCatalyst, context menu icons. The Windows self-test covers the same chrome checks, plus the menu bar and context menu items (text and icons) and swipe item icons.
 
 ```bash
 # Android (device or emulator)
