@@ -213,7 +213,7 @@ internal sealed partial class DeviceChromeSelfTest
    {
       // UIKit builds a context menu when it is requested: build it the way MAUI does, from the MenuFlyout.
       var mauiContext = target.Handler?.MauiContext;
-      if (context.Handler is null && mauiContext is not null) _ = context.ToHandler(mauiContext);
+      if (context.Handler is null && mauiContext is not null) _ = Microsoft.Maui.Platform.ElementExtensions.ToHandler(context, mauiContext);
       static UIImage? ImageOf(MenuFlyoutItem item) => item.Handler?.PlatformView switch
       {
          UIAction action => action.Image,
