@@ -133,6 +133,70 @@ internal sealed partial class DeviceChromeSelfTest
       await Task.Delay(600);
    }
 
+   private partial async Task BackButtonChecks(Shell shell)
+   {
+      // On Android MAUI shows the Shell's FlyoutIcon as the back button of a plain pushed page: it stays variable.
+      await shell.Navigation.PushAsync(new ContentPage { Title = "Plain push", Content = new Label { Text = "Plain push" } });
+      await Task.Delay(1500);
+      var pushedIcon = VisibleToolbar()?.NavigationIcon;
+      _check("Shell.FlyoutIcon.PushedPage", pushedIcon is Android.Graphics.Drawables.BitmapDrawable,
+         $"navigation icon {pushedIcon?.GetType().Name} (the variable flyout icon is a BitmapDrawable)");
+      await shell.Navigation.PopAsync();
+      await Task.Delay(800);
+
+      // TextOverride in Fraunces 900.
+      await shell.Navigation.PushAsync(ChromeFixtures.BackTextPage(out var textBehavior));
+      await Task.Delay(1500);
+      DumpTree("back-text");
+      static Android.Graphics.Typeface? TypefaceOf(Android.Graphics.Drawables.Drawable? drawable) =>
+         drawable?.GetType().GetProperty("Typeface")?.GetValue(drawable) as Android.Graphics.Typeface;
+      var toolbar = VisibleToolbar();
+      var text = toolbar?.NavigationIcon;
+      _check("BackButton.Text.Font", text?.GetType().Name == "VariableTextDrawable" && TypefaceOf(text)?.Weight == 900,
+         $"navigation icon {text?.GetType().Name}, weight {TypefaceOf(text)?.Weight}");
+
+      VariableFont.SetWeight(textBehavior, 300);
+      await Task.Delay(1000);
+      toolbar = VisibleToolbar();
+      _check("BackButton.Text.RuntimeChange", TypefaceOf(toolbar?.NavigationIcon)?.Weight == 300,
+         $"weight {TypefaceOf(toolbar?.NavigationIcon)?.Weight}");
+
+      var button = toolbar is null ? null : All(toolbar).OfType<Android.Widget.ImageButton>().FirstOrDefault(b => ReferenceEquals(b.Drawable, toolbar.NavigationIcon));
+      button?.PerformClick();
+      await Task.Delay(1200);
+      _check("BackButton.Text.GoesBack", shell.Navigation.NavigationStack.Count == 1,
+         $"button {(button is null ? "not found" : "tapped")}, stack {shell.Navigation.NavigationStack.Count}");
+      if (shell.Navigation.NavigationStack.Count > 1) await shell.Navigation.PopToRootAsync();
+
+      // IconOverride: a variable glyph, re-rendered when its axes change.
+      await shell.Navigation.PushAsync(ChromeFixtures.BackIconPage(out var behavior));
+      await Task.Delay(1500);
+      var filled = Ink(VisibleToolbar()?.NavigationIcon);
+      var icon = (FontImageSource)behavior.IconOverride;
+      VariableFont.SetFill(icon, false);
+      VariableFont.SetWeight(icon, 100);
+      await Task.Delay(1000);
+      var thin = Ink(VisibleToolbar()?.NavigationIcon);
+      _check("BackButton.Icon.Variable", filled > thin * 2, $"fill+700 ink {filled:0} -> fill 0 + 100 ink {thin:0}");
+      await shell.Navigation.PopToRootAsync();
+      await Task.Delay(600);
+   }
+
+   private partial Task SwipeChecks(SwipeItem styled, SwipeItem plain)
+   {
+      var styledView = styled.Handler?.PlatformView as TextView;
+      var plainView = plain.Handler?.PlatformView as TextView;
+      _check("Swipe.Text.FontWeight", Weight(styledView) == 900, $"'{styledView?.Text}' weight {Weight(styledView)}");
+      _check("Swipe.Text.PlainUntouched", plainView is not null && Weight(plainView) != 900, $"weight {Weight(plainView)}");
+
+      static Android.Graphics.Drawables.Drawable? Top(TextView? view) =>
+         view?.GetCompoundDrawables() is { Length: > 1 } drawables ? drawables[1] : null;
+      var styledInk = Ink(Top(styledView));
+      var plainInk = Ink(Top(plainView));
+      _check("Swipe.Icon.Rendered", styledInk > plainInk * 1.5, $"variable (fill, 700) ink {styledInk:0} vs plain {plainInk:0}");
+      return Task.CompletedTask;
+   }
+
    private partial async Task LabelChecks()
    {
       _window.Page = ChromeFixtures.Labels(out var auto, out var opsz72, out var opsz9, out var animated, out var html);

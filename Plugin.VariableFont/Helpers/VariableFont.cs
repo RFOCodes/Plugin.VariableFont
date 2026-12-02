@@ -1229,6 +1229,17 @@ public static class VariableFont
             CustomShellFlyoutItemHandler.EnsureShellHooked(sh);
             CustomNavigationChromeHandler.Apply(sh);
             break;
+         case SwipeItem swipeItem:
+            CustomSwipeItemHandler.Apply(swipeItem);
+            break;
+#if WINDOWS || IOS || MACCATALYST
+         case MenuFlyoutItem menuItem:
+            CustomMenuHandler.Apply(menuItem);
+            break;
+         case MenuBarItem menuBarItem:
+            CustomMenuHandler.Apply(menuBarItem);
+            break;
+#endif
          case MenuItem mi:
             CustomShellFlyoutItemHandler.Apply(mi);
             break;
@@ -1297,6 +1308,14 @@ public static class VariableFont
             // Toolbar item, tab page and Shell flyout icons (an icon is not always given a parent).
             CustomNavigationChromeHandler.Apply(source);
             break;
+         case SwipeItem swipeItem:
+            CustomSwipeItemHandler.Apply(swipeItem);
+            break;
+#if WINDOWS || IOS || MACCATALYST
+         case MenuFlyoutItem menuItem:
+            CustomMenuHandler.Apply(menuItem);
+            break;
+#endif
          case BaseShellItem:
          case MenuItem:
             CustomShellFlyoutItemHandler.ApplyShellIcon(source);

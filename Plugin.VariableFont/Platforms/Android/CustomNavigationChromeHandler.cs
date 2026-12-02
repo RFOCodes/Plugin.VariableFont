@@ -95,7 +95,7 @@ internal static class CustomNavigationChromeHandler
       {
          if (chain.Title is NavigationPage title) StyleTitle(toolbar, title, context);
          if (chain.Leaf is { } leaf) StyleToolbarItems(toolbar, leaf, context);
-         if (chain.Shell is { } shell) StyleFlyoutIcon(toolbar, shell);
+         if (chain.Shell is { } shell && !StyleBackButton(toolbar, chain.Leaf, context)) StyleFlyoutIcon(toolbar, shell);
       }
 
       if (chain.Leaf is { } page && Shell.GetSearchHandler(page) is { } search && VariableFont.HasAnyProperty(search))
@@ -187,6 +187,111 @@ internal static class CustomNavigationChromeHandler
       if (toolbar.NavigationContentDescription is { } description && description.Contains("back", StringComparison.OrdinalIgnoreCase)) return;
       if (Drawable(shell, icon, null) is { } drawable && !ReferenceEquals(toolbar.NavigationIcon, drawable))
          toolbar.NavigationIcon = drawable;
+   }
+
+   // MAUI draws the Shell back button (and the flyout button) with its private FlyoutIconDrawerDrawable: the
+   // BackButtonBehavior's IconOverride as a bitmap, or its TextOverride painted without a typeface.
+   private const string MauiNavigationDrawable = "FlyoutIconDrawerDrawable";
+
+   private sealed class BackTextCache
+   {
+      public string Signature = "";
+      public VariableTextDrawable? Drawable;
+      // What MAUI's own drawable used: the text size of the theme and the Shell's foreground colour.
+      public float DefaultSize = 50f;
+      public Android.Graphics.Color Tint = Android.Graphics.Color.White;
+   }
+
+   private static readonly ConditionalWeakTable<BackButtonBehavior, BackTextCache> _backTexts = new();
+
+   /// <summary>Styles the Shell back button of <paramref name="page"/>; false when its behavior does not style it.</summary>
+   /// <remarks>
+   /// Only what MAUI shows for this behavior is replaced (its own drawable), or the drawable the plugin put there
+   /// before, re-rendered when a property changed.
+   /// </remarks>
+   private static bool StyleBackButton(Toolbar toolbar, Page? page, Android.Content.Context context)
+   {
+      if (ChromeSources.BackButton(page) is not { } behavior) return false;
+      var current = toolbar.NavigationIcon;
+      if (current is null) return true;
+      var isMaui = current.GetType().Name == MauiNavigationDrawable;
+
+      if (ChromeSources.VariableIcon(behavior.IconOverride) is { } icon)
+      {
+         var ours = _icons.TryGetValue(behavior, out var previous) && ReferenceEquals(previous.Drawable, current);
+         var mauiOverride = isMaui && ReferenceEquals(Property(current, "IconBitmapSource"), behavior.IconOverride);
+         if ((ours || mauiOverride) && Drawable(behavior, icon, null) is { } drawable && !ReferenceEquals(current, drawable))
+            toolbar.NavigationIcon = drawable;
+         return true;
+      }
+
+      var text = behavior.TextOverride;
+      if (!VariableFont.HasAnyProperty(behavior) || string.IsNullOrWhiteSpace(text)) return false;
+
+      var cache = _backTexts.GetOrCreateValue(behavior);
+      if (isMaui)
+      {
+         if (Property(current, "Text") as string != text) return true;
+         if (Field(current, "_defaultSize") is float defaultSize) cache.DefaultSize = defaultSize;
+         if (Property(current, "TintColor") is Microsoft.Maui.Graphics.Color tint) cache.Tint = CustomFontImageSourceHandler.ToAndroidColor(tint);
+      }
+      else if (!ReferenceEquals(current, cache.Drawable))
+      {
+         return true;
+      }
+
+      if (AndroidFontBuilder<BackButtonBehavior>.Build(behavior, context) is not { } typeface) return true;
+      var size = VariableFont.GetFontSize(behavior) is > 0 and var sp
+         ? Android.Util.TypedValue.ApplyDimension(Android.Util.ComplexUnitType.Sp, (float)sp, context.Resources?.DisplayMetrics)
+         : cache.DefaultSize;
+
+      var signature = string.Join('|', text, typeface.GetHashCode(), size, cache.Tint.ToArgb());
+      if (cache.Drawable is null || cache.Signature != signature)
+      {
+         cache.Drawable = new VariableTextDrawable(text, typeface, size, cache.Tint);
+         cache.Signature = signature;
+      }
+      if (!ReferenceEquals(current, cache.Drawable)) toolbar.NavigationIcon = cache.Drawable;
+      return true;
+   }
+
+   private static object? Property(object target, string name) =>
+      target.GetType().GetProperty(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)?.GetValue(target);
+
+   private static object? Field(object target, string name) =>
+      target.GetType().GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.GetValue(target);
+
+   /// <summary>The back button text drawn like MAUI draws it, with the variable typeface.</summary>
+   internal sealed class VariableTextDrawable : Drawable
+   {
+      private readonly Android.Graphics.Paint _paint;
+      public string Text { get; }
+
+      public VariableTextDrawable(string text, Android.Graphics.Typeface typeface, float size, Android.Graphics.Color color)
+      {
+         Text = text;
+         _paint = new Android.Graphics.Paint { AntiAlias = true, TextSize = size, Color = color };
+         _paint.SetTypeface(typeface);
+         _paint.SetStyle(Android.Graphics.Paint.Style.Fill);
+      }
+
+      public Android.Graphics.Typeface? Typeface => _paint.Typeface;
+
+      public override int IntrinsicWidth => (int)Math.Ceiling(_paint.MeasureText(Text));
+      public override int IntrinsicHeight => (int)Math.Ceiling(_paint.TextSize * 1.25f);
+
+      public override void Draw(Android.Graphics.Canvas canvas)
+      {
+         var bounds = Bounds;
+         var y = bounds.Top + (bounds.Height() + _paint.TextSize) / 2 - _paint.Descent() / 2;
+         canvas.DrawText(Text, bounds.Left, y, _paint);
+      }
+
+      public override void SetAlpha(int alpha) => _paint.Alpha = alpha;
+      public override void SetColorFilter(Android.Graphics.ColorFilter? colorFilter) => _paint.SetColorFilter(colorFilter);
+#pragma warning disable CS0672, CS0618 // Drawable.Opacity is obsolete but abstract.
+      public override int Opacity => (int)Android.Graphics.Format.Translucent;
+#pragma warning restore CS0672, CS0618
    }
 
    private static void StyleTabLayout(Google.Android.Material.Tabs.TabLayout layout, TabbedPage tabs, Android.Content.Context context)

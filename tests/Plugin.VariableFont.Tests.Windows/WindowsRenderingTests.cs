@@ -108,6 +108,19 @@ public class NavigationChromeTests
    public void Check(string name) => SelfTestReport.AssertPassed(name);
 }
 
+public class MenuAndSwipeTests
+{
+   [WindowsTheory]
+   [InlineData("Menu.Context.Text.Font")]
+   [InlineData("Menu.Context.Text.PlainUntouched")]
+   [InlineData("Menu.Context.Icon.Variable")]
+   [InlineData("Menu.Bar.Title.Font")]
+   [InlineData("Menu.Bar.Item.Font")]
+   [InlineData("Menu.Bar.Item.Drawn")]
+   [InlineData("Swipe.Icon.Variable")]
+   public void Check(string name) => SelfTestReport.AssertPassed(name);
+}
+
 public class SelfTestTests
 {
    [WindowsTheory]
