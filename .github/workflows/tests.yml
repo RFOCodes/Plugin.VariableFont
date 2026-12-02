@@ -17,7 +17,7 @@ jobs:
     outputs:
       verified: ${{ steps.gate.outputs.verified }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions
 
@@ -29,9 +29,9 @@ jobs:
     if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -52,9 +52,9 @@ jobs:
     if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -67,7 +67,7 @@ jobs:
       - name: Build Android host
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net10.0-android --no-restore
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -96,14 +96,24 @@ jobs:
       - name: Build MacCatalyst host
         run: dotnet build tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj -f net8.0-maccatalyst -p:BuildNet8=true
 
+  # The full NuGet package: the net8.0, net9.0, net10.0 and net11.0 builds of every platform, so a pull request
+  # that breaks one of them fails here instead of when a release is tagged.
+  package:
+    needs: local-verification
+    if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-nuget
+
   windows-rendering:
     needs: local-verification
     if: ${{ !cancelled() && needs.local-verification.outputs.verified != 'true' }}
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -118,7 +128,7 @@ jobs:
 
       - name: Upload self-test screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-selftest
           path: ${{ runner.temp }}/vf-windows-selftest

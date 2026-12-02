@@ -180,9 +180,14 @@ internal static class CustomNavigationChromeHandler
 
       if (chain.Shell is { } shell && navigationPage is null)
       {
-         // Shell's flyout button is the root page's plain left bar button item.
-         if (ChromeSources.VariableIcon(shell.FlyoutIcon) is { } icon &&
-             nav.ViewControllers?.Length == 1 &&
+         var backButton = ChromeSources.BackButton(chain.Leaf);
+         if (backButton is not null) StyleBackButton(nav, navigationItem, backButton);
+
+         // MAUI shows Shell.FlyoutIcon as the page's plain left bar button item (pushed pages included), unless
+         // the page's back button behavior has its own icon or a text.
+         var behavior = chain.Leaf is null ? null : Shell.GetBackButtonBehavior(chain.Leaf);
+         if (behavior?.IconOverride is null && string.IsNullOrWhiteSpace(behavior?.TextOverride) &&
+             ChromeSources.VariableIcon(shell.FlyoutIcon) is { } icon &&
              navigationItem.LeftBarButtonItem is { } flyoutButton && ToolbarItemOf(flyoutButton) is null &&
              Image(shell, icon) is { } image && !ReferenceEquals(flyoutButton.Image, image))
             flyoutButton.Image = image;
@@ -194,6 +199,71 @@ internal static class CustomNavigationChromeHandler
             field.Font = searchFont;
       }
    }
+
+   // MAUI shows the IconOverride as the page's plain left bar button item, and the TextOverride (on a pushed
+   // page without an icon) as the system back button's title, drawn with the top item's back button appearance.
+   private static void StyleBackButton(UINavigationController nav, UINavigationItem navigationItem, BackButtonBehavior behavior)
+   {
+      if (ChromeSources.VariableIcon(behavior.IconOverride) is { } icon)
+      {
+         if (navigationItem.LeftBarButtonItem is { } button && ToolbarItemOf(button) is null &&
+             Image(behavior, icon) is { } image && !ReferenceEquals(button.Image, image))
+            button.Image = image;
+         return;
+      }
+
+      if (string.IsNullOrWhiteSpace(behavior.TextOverride) || nav.ViewControllers is not { Length: >= 2 } controllers) return;
+      if (navigationItem.LeftBarButtonItem is not null) return;
+      if (Font(behavior, 17) is not { } font) return;
+
+      // The title comes from the previous item's BackBarButtonItem, which MAUI creates with the text.
+      if (controllers[^2].NavigationItem.BackBarButtonItem is { } backItem && backItem.Title == behavior.TextOverride &&
+          !(_toolbarFonts.TryGetValue(backItem, out var applied) && FontEquals(applied, font)))
+      {
+         foreach (var state in new[] { UIControlState.Normal, UIControlState.Highlighted, UIControlState.Disabled, UIControlState.Focused })
+         {
+            var attributes = new UIStringAttributes { Font = font };
+            if (backItem.GetTitleTextAttributes(state)?.ForegroundColor is { } color) attributes.ForegroundColor = color;
+            backItem.SetTitleTextAttributes(attributes, state);
+         }
+         _toolbarFonts.AddOrUpdate(backItem, font);
+      }
+
+      if (FontEquals(BackTitleFont(navigationItem.StandardAppearance), font)) return;
+
+      var bar = nav.NavigationBar;
+      UINavigationBarAppearance Styled(UINavigationBarAppearance? source)
+      {
+         var appearance = source?.Copy() as UINavigationBarAppearance ?? new UINavigationBarAppearance();
+         if (source is null) appearance.ConfigureWithDefaultBackground();
+         var back = appearance.BackButtonAppearance;
+         foreach (var state in new[] { back.Normal, back.Highlighted, back.Disabled, back.Focused })
+         {
+            var keys = new List<Foundation.NSString>();
+            var values = new List<Foundation.NSObject>();
+            foreach (var pair in state.TitleTextAttributes ?? new Foundation.NSDictionary<Foundation.NSString, Foundation.NSObject>())
+            {
+               if (pair.Key.IsEqual(UIStringAttributeKey.Font)) continue;
+               if (pair.Key is not Foundation.NSString key) continue;
+               keys.Add(key);
+               values.Add(pair.Value);
+            }
+            keys.Add(UIStringAttributeKey.Font);
+            values.Add(font);
+            state.TitleTextAttributes = Foundation.NSDictionary<Foundation.NSString, Foundation.NSObject>.FromObjectsAndKeys(
+               values.ToArray(), keys.ToArray(), keys.Count);
+         }
+         return appearance;
+      }
+
+      navigationItem.StandardAppearance = Styled(navigationItem.StandardAppearance ?? bar.StandardAppearance);
+      navigationItem.ScrollEdgeAppearance = Styled(navigationItem.ScrollEdgeAppearance ?? bar.ScrollEdgeAppearance ?? bar.StandardAppearance);
+      navigationItem.CompactAppearance = Styled(navigationItem.CompactAppearance ?? bar.CompactAppearance ?? bar.StandardAppearance);
+   }
+
+   private static UIFont? BackTitleFont(UINavigationBarAppearance? appearance) =>
+      appearance?.BackButtonAppearance.Normal.TitleTextAttributes is { } attributes &&
+      attributes.TryGetValue(UIStringAttributeKey.Font, out var font) ? font as UIFont : null;
 
    private static void StyleTitle(UINavigationController nav, UIFont font)
    {

@@ -55,10 +55,20 @@ internal static class ChromeSources
    public static FontImageSource? VariableIcon(ImageSource? source) =>
       source is FontImageSource icon && VariableFont.HasAnyProperty(icon) ? icon : null;
 
+   /// <summary>
+   /// The Shell back button behavior of <paramref name="page"/> when it styles the button: VariableFont
+   /// properties for its TextOverride, or a variable FontImageSource as its IconOverride.
+   /// </summary>
+   public static BackButtonBehavior? BackButton(Page? page) =>
+      page is not null && Shell.GetBackButtonBehavior(page) is { } behavior &&
+      (VariableFont.HasAnyProperty(behavior) || VariableIcon(behavior.IconOverride) is not null)
+         ? behavior
+         : null;
+
    /// <summary>Whether <paramref name="element"/> is chrome styled by the navigation stylers.</summary>
    public static bool IsChrome(BindableObject element) => element switch
    {
-      NavigationPage or TabbedPage or ToolbarItem or SearchHandler => true,
+      NavigationPage or TabbedPage or ToolbarItem or SearchHandler or BackButtonBehavior => true,
       Page { Parent: TabbedPage } => true,
       _ => false
    };

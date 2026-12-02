@@ -57,7 +57,8 @@ public static class CustomUIFontBuilder<T> where T : BindableObject
       );
 
       var descriptor = new UIFontDescriptor(attrsDict);
-      return UIFont.FromDescriptor(descriptor, (nfloat)size);
+      // A descriptor UIKit cannot resolve gives no font: keep the font without the variations.
+      return UIFont.FromDescriptor(descriptor, (nfloat)size) ?? uiFont;
    }
 }
 #endif

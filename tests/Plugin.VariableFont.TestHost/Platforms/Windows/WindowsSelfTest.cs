@@ -422,6 +422,9 @@ internal sealed class WindowsSelfTest
          Add("Shell.FlyoutIcon.Variable", false, "flyout toggle icon not found");
       }
 
+      await MenuChecks(mauiWindow);
+      await SwipeChecks(mauiWindow);
+
       // Html label, AutoOpticalSize on an icon, animation
       var html = new Label { TextType = TextType.Html, Text = "Html <b>bold</b> text", FontSize = 24 };
       VariableFont.SetFontFamily(html, "Fraunces");
@@ -446,6 +449,65 @@ internal sealed class WindowsSelfTest
       await Task.Delay(100);
       Add("Animation.Weight", !cancelled && middle > 100 && middle < 900 && animatedBlock.FontWeight.Weight == 900,
          $"mid-animation {middle}, end {animatedBlock.FontWeight.Weight}, cancelled {cancelled}");
+   }
+
+   // ---------------------------------------------------------------- menus and swipe items
+
+   private async Task MenuChecks(Microsoft.Maui.Controls.Window mauiWindow)
+   {
+      // MAUI shows the menu bar in the navigation toolbar, so the page goes in a NavigationPage.
+      mauiWindow.Page = new NavigationPage(SelfTest.ChromeFixtures.Menus(out _, out _, out var styled, out var plain, out var bar, out var barItem));
+      await Task.Delay(2500);
+      await Settle();
+      await File.WriteAllTextAsync(Path.Combine(_outputDir, "tree-menus.txt"), VisualTreeDump.Dump(_window.Content));
+
+      var styledItem = styled.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.MenuFlyoutItem;
+      var plainItem = plain.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.MenuFlyoutItem;
+      Add("Menu.Context.Text.Font", styledItem?.FontFamily?.Source?.Contains("Fraunces") == true && styledItem.FontWeight.Weight == 900,
+         $"'{styledItem?.FontFamily?.Source}' {styledItem?.FontWeight.Weight}");
+      Add("Menu.Context.Text.PlainUntouched", plainItem is not null && plainItem.FontFamily?.Source?.Contains("Fraunces") != true,
+         $"'{plainItem?.FontFamily?.Source}' {plainItem?.FontWeight.Weight}");
+      Add("Menu.Context.Icon.Variable", styledItem?.Icon is ImageIcon && plainItem?.Icon is not ImageIcon,
+         $"styled {styledItem?.Icon?.GetType().Name}, plain {plainItem?.Icon?.GetType().Name}");
+
+      var barControl = bar.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.MenuBarItem;
+      Add("Menu.Bar.Title.Font", barControl?.FontFamily?.Source?.Contains("Fraunces") == true && barControl.FontWeight.Weight == 900,
+         $"'{barControl?.Title}' '{barControl?.FontFamily?.Source}' {barControl?.FontWeight.Weight}");
+      var barFlyoutItem = barItem.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.MenuFlyoutItem;
+      Add("Menu.Bar.Item.Font", barFlyoutItem?.FontFamily?.Source?.Contains("Fraunces") == true && barFlyoutItem.FontWeight.Weight == 900 && barFlyoutItem.Icon is ImageIcon,
+         $"'{barFlyoutItem?.FontFamily?.Source}' {barFlyoutItem?.FontWeight.Weight} icon {barFlyoutItem?.Icon?.GetType().Name}");
+
+      // What is drawn: open the menu bar item and read the label of the styled item.
+      if (barControl is not null)
+      {
+         // Opened through UI Automation (what a screen reader does), not with injected input.
+         var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(barControl);
+         (peer?.GetPattern(Microsoft.UI.Xaml.Automation.Peers.PatternInterface.ExpandCollapse) as Microsoft.UI.Xaml.Automation.Provider.IExpandCollapseProvider)?.Expand();
+         await Task.Delay(800);
+         var popupText = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_window.Content.XamlRoot)
+            .SelectMany(p => p.Child is null ? [] : FindAll<TextBlock>(p.Child)).FirstOrDefault(t => t.Text == barItem.Text);
+         Add("Menu.Bar.Item.Drawn", popupText?.FontFamily?.Source?.Contains("Fraunces") == true && popupText.FontWeight.Weight == 900,
+            $"label '{popupText?.Text}' '{popupText?.FontFamily?.Source}' {popupText?.FontWeight.Weight}");
+         if (popupText is not null) await Snapshot(_window.Content, "menu-bar-open");
+         foreach (var popup in Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(_window.Content.XamlRoot)) popup.IsOpen = false;
+         await Task.Delay(300);
+      }
+   }
+
+   private async Task SwipeChecks(Microsoft.Maui.Controls.Window mauiWindow)
+   {
+      mauiWindow.Page = SelfTest.ChromeFixtures.Swipe(out var swipe, out var styled, out var plain);
+      await Task.Delay(2500);
+      await Settle();
+
+      var styledItem = styled.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.SwipeItem;
+      var plainItem = plain.Handler?.PlatformView as Microsoft.UI.Xaml.Controls.SwipeItem;
+      Add("Swipe.Icon.Variable", styledItem?.IconSource is ImageIconSource { ImageSource: Microsoft.Graphics.Canvas.UI.Xaml.CanvasImageSource } &&
+                                 plainItem?.IconSource is not ImageIconSource { ImageSource: Microsoft.Graphics.Canvas.UI.Xaml.CanvasImageSource },
+         $"styled {styledItem?.IconSource?.GetType().Name}, plain {plainItem?.IconSource?.GetType().Name}");
+
+      // WinUI's SwipeControl opens only by touch (no API, no mouse) and builds the item buttons then, so the
+      // item text can only be checked on a touch screen; injected touch would go to whatever window is on top.
    }
 
    // ---------------------------------------------------------------- helpers

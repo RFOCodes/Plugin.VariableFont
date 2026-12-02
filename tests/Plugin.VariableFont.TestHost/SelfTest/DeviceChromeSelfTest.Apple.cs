@@ -152,7 +152,86 @@ internal sealed partial class DeviceChromeSelfTest
       await Task.Delay(1000);
       var thin = Ink(TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem?.Image);
       _check("Shell.FlyoutIcon.Variable", filled > thin * 2, $"fill+700 ink {filled:0} -> fill 0 + 100 ink {thin:0}");
+
+      // MAUI also shows the FlyoutIcon on a pushed page (in place of the back button): it keeps its axes there.
+      var shell = (Shell)_window.Page!;
+      await shell.Navigation.PushAsync(new ContentPage { Title = "Plain push", Content = new Label { Text = "Plain push" } });
+      await Task.Delay(1500);
+      VariableFont.SetFill(flyoutIcon, true);
+      VariableFont.SetWeight(flyoutIcon, 700);
+      await Task.Delay(1200);
+      var pushed = Ink(TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem?.Image);
+      _check("Shell.FlyoutIcon.PushedPage", pushed > thin * 2, $"pushed page fill+700 ink {pushed:0} (fill 0 + 100 was {thin:0})");
+      await shell.Navigation.PopAsync();
+      await Task.Delay(600);
    }
+
+   private static IEnumerable<UIView> AllViews(UIView root) => root.Subviews.SelectMany(v => new[] { v }.Concat(AllViews(v)));
+
+   private partial async Task BackButtonChecks(Shell shell)
+   {
+      // TextOverride in Fraunces 900: the back button title drawn in the navigation bar.
+      await shell.Navigation.PushAsync(ChromeFixtures.BackTextPage(out _));
+      await Task.Delay(1800);
+      DumpTree("back-text");
+      var nav = TopNavigation();
+      var drawn = nav is null ? null : AllViews(nav.NavigationBar).OfType<UILabel>().FirstOrDefault(l => l.Text == ChromeFixtures.BackText)?.Font;
+      UIFont? configured = null;
+      if (nav?.TopViewController?.NavigationItem.StandardAppearance?.BackButtonAppearance.Normal.TitleTextAttributes is { } attributes &&
+          attributes.TryGetValue(UIStringAttributeKey.Font, out var value))
+         configured = value as UIFont;
+      _check("BackButton.Text.Font", drawn?.Name.Contains("Fraunces") == true && Wght(drawn) == 900,
+         $"drawn {Info(drawn)}, appearance {Info(configured)}");
+      await shell.Navigation.PopToRootAsync();
+      await Task.Delay(800);
+
+      // IconOverride: a variable glyph, re-rendered when its axes change.
+      await shell.Navigation.PushAsync(ChromeFixtures.BackIconPage(out var behavior));
+      await Task.Delay(1800);
+      var filled = Ink(TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem?.Image);
+      var icon = (FontImageSource)behavior.IconOverride;
+      VariableFont.SetFill(icon, false);
+      VariableFont.SetWeight(icon, 100);
+      await Task.Delay(1200);
+      var thin = Ink(TopNavigation()?.TopViewController?.NavigationItem.LeftBarButtonItem?.Image);
+      _check("BackButton.Icon.Variable", filled > thin * 2, $"fill+700 ink {filled:0} -> fill 0 + 100 ink {thin:0}");
+      await shell.Navigation.PopToRootAsync();
+      await Task.Delay(600);
+   }
+
+   private partial Task SwipeChecks(SwipeItem styled, SwipeItem plain)
+   {
+      var styledButton = styled.Handler?.PlatformView as UIButton;
+      var plainButton = plain.Handler?.PlatformView as UIButton;
+      var font = styledButton?.TitleLabel?.Font;
+      _check("Swipe.Text.Font", font?.Name.Contains("Fraunces") == true && Wght(font) == 900, Info(font));
+      _check("Swipe.Text.PlainUntouched", plainButton is not null && plainButton.TitleLabel?.Font?.Name.Contains("Fraunces") != true,
+         Info(plainButton?.TitleLabel?.Font));
+      var styledInk = Ink(styledButton?.ImageForState(UIControlState.Normal));
+      var plainInk = Ink(plainButton?.ImageForState(UIControlState.Normal));
+      _check("Swipe.Icon.Rendered", styledInk > plainInk * 1.5, $"variable (fill, 700) ink {styledInk:0} vs plain {plainInk:0}");
+      return Task.CompletedTask;
+   }
+
+#if MACCATALYST
+   private partial Task MenuChecks(Label target, MenuFlyout context, MenuFlyoutItem styled, MenuFlyoutItem plain)
+   {
+      // UIKit builds a context menu when it is requested: build it the way MAUI does, from the MenuFlyout.
+      var mauiContext = target.Handler?.MauiContext;
+      if (context.Handler is null && mauiContext is not null) _ = Microsoft.Maui.Platform.ElementExtensions.ToHandler(context, mauiContext);
+      static UIImage? ImageOf(MenuFlyoutItem item) => item.Handler?.PlatformView switch
+      {
+         UIAction action => action.Image,
+         UICommand command => command.Image,
+         _ => null,
+      };
+      var styledInk = Ink(ImageOf(styled));
+      var plainInk = Ink(ImageOf(plain));
+      _check("Menu.Context.Icon.Rendered", styledInk > plainInk * 1.5,
+         $"variable (fill, 700) ink {styledInk:0} vs plain {plainInk:0} ({styled.Handler?.PlatformView?.GetType().Name})");
+      return Task.CompletedTask;
+   }
+#endif
 
    private partial async Task LabelChecks()
    {

@@ -16,6 +16,10 @@ public static class HandlerService
       CustomPickerHandler.Settings();
       CustomSearchBarHandler.Settings();
       CustomShellHandler.Settings(builder);
+      CustomSwipeItemHandler.Settings();
+#endif
+#if IOS || MACCATALYST || WINDOWS
+      CustomMenuHandler.Settings();
 #endif
    }
 }
