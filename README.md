@@ -362,6 +362,8 @@ The value is converted to the property's type (whole numbers for integer axes, `
 | Menus: `MenuBarItem`, `MenuFlyoutItem` text | ➖ ³ | ❌ ⁴ | ➖ ³ | ✅ |
 | Menus: `MenuFlyoutItem` `FontImageSource` icon | ➖ ³ | ✅ | ➖ ³ | ✅ |
 
+`ListView` / `TableView` cells (`TextCell`, `EntryCell`, …) are not supported: MAUI marks them obsolete in favour of `CollectionView`, whose `Label`s and other controls take the properties as usual.
+
 ➖ not available in MAUI on that platform. ¹ MAUI ignores `TextOverride` and `IconOverride` on Windows. ² Icon checked automatically; the text appears only when the item is revealed by touch. ³ No menu bar or context menus in MAUI on iOS and Android. ⁴ UIKit has no font API for menu text.
 
 > **⚠️ macCatalyst — DatePicker / TimePicker:** The `UIDatePicker` and `UITimePicker` controls on macCatalyst use a fixed-width internal column layout. There is no public `.Font` API and subview traversal breaks the layout. Custom fonts are **not applied** on this platform; a one-time warning is emitted to the debug output.
