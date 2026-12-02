@@ -215,7 +215,11 @@ try {
          $apk = Get-ChildItem tests/Plugin.VariableFont.TestHost/bin/Debug/net10.0-android -Recurse -Filter '*-Signed.apk' |
             Sort-Object LastWriteTime -Descending | Select-Object -First 1
          if (-not $apk) { throw 'Signed APK not found.' }
-         adb -s $serial install -r $apk.FullName; Assert-Exit 'adb install'
+         # Replacing the app needs room for both copies, and incremental installs leave files behind: remove the
+         # old app and the leftovers first so a nearly full emulator still takes the new build.
+         adb -s $serial uninstall com.rafacodes.plugin.variablefont.testhost 2>&1 | Out-Null
+         adb -s $serial shell 'rm -rf /data/local/tmp/fastdeploy2 /data/local/tmp/*.apk' 2>&1 | Out-Null
+         adb -s $serial install --no-incremental $apk.FullName; Assert-Exit 'adb install'
          adb -s $serial shell am force-stop $package
          adb -s $serial logcat -c; Assert-Exit 'adb logcat -c'
          adb -s $serial shell monkey -p $package -c android.intent.category.LAUNCHER 1 | Out-Null; Assert-Exit 'adb monkey'
