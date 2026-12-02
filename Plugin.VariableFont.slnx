@@ -15,17 +15,4 @@
   <Project Path="tests/Plugin.VariableFont.TestHost/Plugin.VariableFont.TestHost.csproj">
     <BuildDependency Project="Plugin.VariableFont/Plugin.VariableFont.csproj" />
   </Project>
-  <Project Path="tests/Plugin.VariableFont.UITests.Shared/Plugin.VariableFont.UITests.Shared.csproj" />
-  <Project Path="tests/Plugin.VariableFont.UITests.Android/Plugin.VariableFont.UITests.Android.csproj">
-    <BuildDependency Project="tests/Plugin.VariableFont.UITests.Shared/Plugin.VariableFont.UITests.Shared.csproj" />
-  </Project>
-  <Project Path="tests/Plugin.VariableFont.UITests.iOS/Plugin.VariableFont.UITests.iOS.csproj">
-    <BuildDependency Project="tests/Plugin.VariableFont.UITests.Shared/Plugin.VariableFont.UITests.Shared.csproj" />
-  </Project>
-  <Project Path="tests/Plugin.VariableFont.UITests.MacCatalyst/Plugin.VariableFont.UITests.MacCatalyst.csproj">
-    <BuildDependency Project="tests/Plugin.VariableFont.UITests.Shared/Plugin.VariableFont.UITests.Shared.csproj" />
-  </Project>
-  <Project Path="tests/Plugin.VariableFont.UITests.Windows/Plugin.VariableFont.UITests.Windows.csproj">
-    <BuildDependency Project="tests/Plugin.VariableFont.UITests.Shared/Plugin.VariableFont.UITests.Shared.csproj" />
-  </Project>
 </Solution>
