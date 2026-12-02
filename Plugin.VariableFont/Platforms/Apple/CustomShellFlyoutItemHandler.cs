@@ -155,7 +155,7 @@ public static class CustomShellFlyoutItemHandler
                if (nowInsideTabBar)
                {
                   var tabBarSize = VariableFont.GetFontSizeTabBar(item);
-                  if (tabBarSize is > 0) font = font.WithSize((nfloat)tabBarSize.Value);
+                  if (tabBarSize is > 0) font = font.WithSize((nfloat)tabBarSize.Value) ?? font;
                }
                label.Font = font;
             }
@@ -172,7 +172,7 @@ public static class CustomShellFlyoutItemHandler
                if (nowInsideTabBar)
                {
                   var tabBarSize = VariableFont.GetFontSizeTabBar(item);
-                  if (tabBarSize is > 0) font = font.WithSize((nfloat)tabBarSize.Value);
+                  if (tabBarSize is > 0) font = font.WithSize((nfloat)tabBarSize.Value) ?? font;
                }
                if (btn.TitleLabel is not null) btn.TitleLabel.Font = font;
             }

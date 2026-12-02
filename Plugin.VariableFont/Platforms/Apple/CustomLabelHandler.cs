@@ -92,7 +92,12 @@ public static partial class CustomLabelHandler
             .FromName(postScriptName, size)
             .CreateWithAttributes(new NSDictionary(BuildVariationHelper<Label>.VariationKey, options));
 
-         var font = UIFont.FromDescriptor(uiDescriptor, size);
+         // AddAttribute throws on a null value: a descriptor UIKit cannot resolve keeps the span's font
+         // without the variations.
+         var font = UIFont.FromDescriptor(uiDescriptor, size)
+            ?? resolvedFont
+            ?? handler.PlatformView.Font
+            ?? UIFont.SystemFontOfSize(size);
 
          attributed.AddAttribute(UIStringAttributeKey.Font, font, range);
       }

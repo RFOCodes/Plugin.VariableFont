@@ -31,7 +31,10 @@ public static class GlyphHelper
             .FromName(fontName, size)
             .CreateWithAttributes(new NSDictionary(BuildVariationHelper<FontImageSource>.VariationKey, BuildVariationHelper<FontImageSource>.BuildVariationSettings(source)));
 
-        var font = UIFont.FromDescriptor(descriptor, size);
+        // A descriptor UIKit cannot resolve gives no font: draw the glyph without the variations rather than fail.
+        var font = UIFont.FromDescriptor(descriptor, size)
+            ?? UIFont.FromName(fontName, size)
+            ?? UIFont.SystemFontOfSize(size);
 
         return RenderGlyph(glyph, font, color, size, scale);
     }
